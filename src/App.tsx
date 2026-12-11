@@ -18,7 +18,7 @@ const NAV: { id: Screen; label: string }[] = [
   { id: "ZULASSUNG", label: "Zulassung" },
   { id: "VEREINE", label: "Vereine" },
   { id: "STATISTIK", label: "Statistik" },
-  { id: "VERBAND", label: "Verband" },
+  { id: "VERBAND", label: "Gesellschaft" },
   { id: "EINSTELLUNGEN", label: "Einstellungen" },
 ];
 
@@ -87,7 +87,7 @@ export function App() {
               <div className="card mb">
                 <h2>Willkommen bei KOMPASS – Der Staffelplaner</h2>
                 <p>
-                  Sie leiten beim DFB den Spielbetrieb der viergleisigen Regionalliga. Starten Sie ein neues Spiel – die erste Aufgabe ist die Staffeleinteilung der Saison 2028/29.
+                  Sie leiten als Geschäftsführung der neuen Regionalliga-Gesellschaft den Spielbetrieb der viergleisigen Regionalliga. Gesellschafter sind die fünf bisherigen Regionalliga-Träger; der DFB unterstützt die Liga finanziell und verantwortet die TV-Vermarktung. Starten Sie ein neues Spiel – die erste Aufgabe ist die Staffeleinteilung der Saison 2028/29.
                 </p>
               </div>
             )}

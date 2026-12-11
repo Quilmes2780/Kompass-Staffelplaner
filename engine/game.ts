@@ -342,6 +342,22 @@ export function finishSeason(state: GameState): GameState {
       if (m === "RELEGATED" || m === "FORCED_RELEGATION") adjust(s, id, -8);
       if (m === "FORCED_RELEGATION") adjust(s, s.clubs[id].regionalverband, -2);
     }
+    // Reisekostenausgleich: bezuschusste Vereine sind zufriedener
+    for (const id of fin.travelFund.recipients) adjust(s, id, 2);
+    if (fin.travelFund.total > 0) {
+      // Regionalverbände der bezuschussten Vereine sind zufriedener, das Präsidium sieht die Ausgaben kritisch
+      const perVerband: Record<string, number> = {};
+      for (const id of fin.travelFund.recipients) perVerband[s.clubs[id].regionalverband] = (perVerband[s.clubs[id].regionalverband] ?? 0) + 1;
+      for (const [v, n] of Object.entries(perVerband)) adjust(s, v, Math.min(3, 0.5 * n));
+      adjust(s, "PRAESIDIUM", -Math.min(4, fin.travelFund.total / 150_000));
+    }
+    if (fin.travelFund.total > 0)
+      addNews(
+        s,
+        `Reisekostenausgleich: ${fin.travelFund.clubs} Vereine erhalten zusammen ${Math.round(fin.travelFund.total).toLocaleString("de-DE")} € aus der Liga-Rücklage`,
+        "neutral",
+        fin.travelFund.recipients.slice(0, 5),
+      );
     seasonEndDrift(s, fin.revenue - prevRevenue);
     const summary: SeasonSummary = {
       season: s.season,
@@ -361,6 +377,7 @@ export function finishSeason(state: GameState): GameState {
       avgAttendanceRL: Math.round(avgAtt),
       acceptance: acceptance(s),
       revenue: fin.revenue,
+      travelFund: fin.travelFund.total > 0 ? { total: fin.travelFund.total, clubs: fin.travelFund.clubs } : undefined,
       specialCases: out.specialCases,
       streaks: computeStreaks(Object.values(s.competitions)),
       derbyResults: derbyResultsOf(s),

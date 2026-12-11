@@ -114,8 +114,10 @@ export interface RulesConfig {
     marketingBase: number;
     travelCostPerKm: number;
     ticketPrice: number;
-    /** jährlicher DFB-Zuschuss in die Liga-Rücklage (deckt Garantie-/Verbandsfehlbeträge, Fördermaßnahmen) */
+    /** jährlicher DFB-Zuschuss an die Regionalliga-Gesellschaft (Liga-Rücklage) (deckt Garantie-/Verbandsfehlbeträge, Fördermaßnahmen) */
     dfbAnnualBudget: number;
+    /** Reisekostenausgleich der Gesellschaft: Anteil (0–1) der Reisekosten oberhalb thresholdKm Saison-km; fehlt = aus */
+    travelFund?: { thresholdKm: number; share: number };
   };
   match: {
     baseGoals: number;

@@ -1,6 +1,7 @@
 // Finanzen: Zentralvermarktung, Garantie, Ausschüttung, Regionalverbände, Vereinsentwicklung.
 import { leagueIndex, rlClubs } from "./leagues";
 import { rngFor } from "./rng";
+import { travelSubsidy } from "./travelFund";
 import type { ClubId, GameState, Level, Movement } from "./types";
 import { REGIONALVERBAENDE } from "./types";
 
@@ -11,6 +12,8 @@ export interface DistributionResult {
   perClubDistribution: number;
   verbandPayout: Record<string, number>;
   dfbTopUp: number;
+  /** Reisekostenausgleich: Summe und Zahl der bezuschussten Vereine */
+  travelFund: { total: number; clubs: number; recipients: ClubId[] };
 }
 
 const LEVEL_STRENGTH: Record<Level, number> = { BL: 84, BL2: 70, L3: 60, RL: 47, OL: 37, VL: 31 };
@@ -56,8 +59,29 @@ export function distributeRevenue(state: GameState): DistributionResult {
     verbandPayout[v] = Math.max(f.minPerRegionalverband, Math.round(verbandShare));
     dfbTopUp += Math.max(0, f.minPerRegionalverband - verbandShare);
   }
-  state.finance.dfbReserve += f.dfbAnnualBudget - Math.round(dfbTopUp);
-  return { revenue, guaranteeTotal, distributionTotal, perClubDistribution, verbandPayout, dfbTopUp: Math.round(dfbTopUp) };
+  // Reisekostenausgleich aus der Liga-Rücklage (nur 1. Mannschaften)
+  const recipients: ClubId[] = [];
+  let fundTotal = 0;
+  for (const id of firstTeams) {
+    const s = state.seasonStats[id];
+    if (!s) continue;
+    const sub = travelSubsidy(s.travelKm, state.rules);
+    s.income.travel = sub;
+    if (sub > 0) {
+      recipients.push(id);
+      fundTotal += sub;
+    }
+  }
+  state.finance.dfbReserve += f.dfbAnnualBudget - Math.round(dfbTopUp) - fundTotal;
+  return {
+    revenue,
+    guaranteeTotal,
+    distributionTotal,
+    perClubDistribution,
+    verbandPayout,
+    dfbTopUp: Math.round(dfbTopUp),
+    travelFund: { total: fundTotal, clubs: recipients.length, recipients },
+  };
 }
 
 /** Vereinsentwicklung zum Saisonende (Etat, Stärke, Zuschauerpotenzial) */
@@ -74,7 +98,7 @@ export function evolveClubs(state: GameState, movements: Record<ClubId, Movement
     let budget = 0.8 * c.budget + 0.2 * target;
     // Oberligen werden zwar Spiel für Spiel simuliert, ihre Etats folgen aber weiter nur dem Ligaziel
     if (s && lvl !== "OL") {
-      budget += 0.5 * (s.income.guarantee + s.income.distribution);
+      budget += 0.5 * (s.income.guarantee + s.income.distribution + (s.income.travel ?? 0));
       budget -= 0.5 * s.travelKm * f.travelCostPerKm;
       budget += 0.25 * (s.income.other - c.fanPotential * 19 * f.ticketPrice);
     }

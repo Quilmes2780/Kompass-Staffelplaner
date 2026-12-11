@@ -297,7 +297,7 @@ export interface ClubSeasonRecord {
   travelKm: number;
   travelKmPerAway: number;
   avgAttendance: number;
-  income: { guarantee: number; distribution: number; other: number };
+  income: { guarantee: number; distribution: number; other: number; travel?: number };
   budgetEnd: number;
   license: { status: LicenseStatus; conditions: string[] };
   hardship: { reason: HardshipReason; granted: boolean }[];
@@ -325,6 +325,8 @@ export interface SeasonSummary {
   avgAttendanceRL: number;
   acceptance: number;
   revenue: number;
+  /** Reisekostenausgleich der Saison */
+  travelFund?: { total: number; clubs: number };
   grade?: number;
   specialCases: string[];
   streaks?: { label: string; clubId: ClubId; length: number }[];
@@ -400,7 +402,7 @@ export interface GameState {
   precedents: Precedent[];
   history: { clubSeasons: ClubSeasonRecord[]; seasons: SeasonSummary[]; evaluations: EvaluationReport[] };
   /** Laufende Saisonwerte pro Verein (wird bei Saisonende in die Historie geschrieben) */
-  seasonStats: Record<ClubId, { travelKm: number; awayGames: number; attendanceSum: number; homeGames: number; derbies: number; income: { guarantee: number; distribution: number; other: number } }>;
+  seasonStats: Record<ClubId, { travelKm: number; awayGames: number; attendanceSum: number; homeGames: number; derbies: number; income: { guarantee: number; distribution: number; other: number; travel?: number } }>;
   licenseThisSeason: Record<ClubId, { status: LicenseStatus; conditions: string[] }>;
   hardshipThisSeason: Record<ClubId, { reason: HardshipReason; granted: boolean }[]>;
   achievements: { id: string; season: number }[];

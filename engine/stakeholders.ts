@@ -3,6 +3,7 @@ import { distanceMatrixFor } from "./geo";
 import { clubTravelKm } from "./allocation/metrics";
 import { addNews } from "./news";
 import { rngFor } from "./rng";
+import { perceivedKm } from "./travelFund";
 import type { AllocationMetrics, ClubId, GameState, HardshipRequest, Regionalverband, StakeholderKey } from "./types";
 import { REGIONALVERBAENDE } from "./types";
 
@@ -74,8 +75,10 @@ export function reactToAllocation(
     const km = clubTravelKm(list, dm);
     for (const id of list) {
       let d = 2;
-      if (prevKm[id]) d -= ((km[id] - prevKm[id]) / 1000) * 1.2;
-      else d -= (km[id] - 8000) / 2000;
+      // bezuschusste km zählen nur anteilig (Reisekostenausgleich, gilt nicht für Zweitvertretungen)
+      const feel = (x: number) => (state.clubs[id].isReserve ? x : perceivedKm(x, state.rules));
+      if (prevKm[id]) d -= ((feel(km[id]) - feel(prevKm[id])) / 1000) * 1.2;
+      else d -= (feel(km[id]) - 8000) / 2000;
       d -= (split.get(id) ?? 0) * 3;
       if (changed.has(id)) d -= 4;
       const req = hardship.filter((h) => h.clubId === id);

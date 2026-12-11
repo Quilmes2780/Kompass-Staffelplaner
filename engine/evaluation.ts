@@ -30,7 +30,7 @@ export function buildEvaluation(state: GameState): EvaluationReport {
   if (t.derbySplit.value > 6) criticism.push("Zu viele traditionsreiche Derbys wurden getrennt.");
   if (t.changes.value > 18) criticism.push("Die jährlichen Staffelwechsel gefährden die Planungssicherheit der Vereine.");
   if (t.km.delta > 0 && prev.length) criticism.push("Die Reisebelastung ist gegenüber dem Vorzeitraum gestiegen.");
-  if (state.finance.dfbReserve < 0) criticism.push("Der DFB musste die Garantien aus Rücklagen finanzieren – die Reserve ist aufgebraucht.");
+  if (state.finance.dfbReserve < 0) criticism.push("Die Liga-Rücklage ist aufgebraucht – der DFB musste für Garantien und Förderungen nachschießen.");
   if (state.courtCases.filter((c) => c.season > state.season - 3).length >= 2) criticism.push("Mehrere Sportgerichtsverfahren beschädigen das Zulassungsverfahren.");
   if (state.precedents.filter((p) => p.kind === "EXEMPTION" && p.season > state.season - 3).length >= 4)
     criticism.push("Die Zahl der Ausnahmegenehmigungen untergräbt die Zulassungsstandards.");

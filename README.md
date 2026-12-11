@@ -1,8 +1,12 @@
 # KOMPASS – Der Staffelplaner
 
-Browserbasiertes Management-Spiel zur Regionalliga-Reform des DFB („Kompassmodell“). Sie leiten beim DFB den
-Spielbetrieb der 4. Liga und teilen Jahr für Jahr 80 Teams auf vier Staffeln à 20 auf – nach kurzen Reisewegen,
+Browserbasiertes Management-Spiel zur Regionalliga-Reform des DFB („Kompassmodell“). Sie leiten als Geschäftsführung
+der Regionalliga-Gesellschaft den Spielbetrieb der 4. Liga und teilen Jahr für Jahr 80 Teams auf vier Staffeln à 20 auf – nach kurzen Reisewegen,
 aber mit Augenmaß für Derbys, Planungssicherheit, Zweitvertretungen, Oberligen und Stakeholder.
+
+Trägerschaft nach der Einigung vom 10.12.2026: Träger ist nicht der DFB, sondern eine neue Gesellschaft der fünf
+bisherigen Regionalliga-Träger (BFV, NOFV, Norddeutscher FV, WDFV, Regionalverband Südwest). Der DFB unterstützt
+finanziell (jährlicher Zuschuss in die Liga-Rücklage) und verantwortet ab 2028/29 TV-Vermarktung und Signalproduktion.
 
 **Online spielen:** https://quilmes2780.github.io/Kompass-Staffelplaner/ (wird bei jedem Push auf `main` per
 GitHub Actions neu gebaut, siehe `.github/workflows/pages.yml`).
@@ -84,7 +88,7 @@ Der komplette Spielstand ist ein JSON-Objekt `GameState` (`engine/types.ts`), oh
 | `oberliga` | `poolSize` 10, `maxTemporaryExtra` 4 (temporäre Aufstockung), `reservoirSize` 6 |
 | `allocation` | `roadFactor` 1,25; `mode` CLUSTER/COMPASS; `compassStart` N/O/S/W; Strafgewichte (Derby je Gewichtspunkt 150 km, Zweitvertretungs-Überhang, Staffelwechsel, Verein außerhalb seiner Ankerstaffel 10.000 km, Verein jenseits der erlaubten Staffeln seines Oberliga-Gebiets 20.000 km, Leistungsbalance). Die Zweitvertretungs-Warnschwelle wiegt im Optimierer immer mindestens zehnmal so schwer wie Anker und Oberliga-Gebiete, damit der Vorschlag sie möglichst einhält. Ältere Spielstände erhalten Ankerregionen und Oberliga-Grenze beim Laden. |
 | `licensing` | ≥ 2.500 Plätze, ≥ 100 Sitzplätze, ≥ 200 lx (Ziel 400), ≥ 3 Presseplätze; Kapazität/Flutlicht Pflicht ab 2030; wirtschaftliche Stufen |
-| `finance` | Garantie 40.000 € bis 2031/32, 90 % Ausschüttung, ≥ 500.000 € je Regionalverband, Vermarktungsbasis, Reisekosten, Ticketpreis, DFB-Zuschuss |
+| `finance` | Garantie 40.000 € bis 2031/32, 90 % Ausschüttung, ≥ 500.000 € je Regionalverband, Vermarktungsbasis, Reisekosten, Ticketpreis, DFB-Zuschuss, `travelFund` (Reisekostenausgleich: Anteil der Buskosten oberhalb einer Saison-km-Schwelle für 1. Mannschaften, aus der Liga-Rücklage; im Spiel unter **Gesellschaft** einstellbar, Standard aus) |
 | `match` | Torbasis, Heimvorteil, Stärkeskala, Reise-Ermüdung, Derby-Bonus, Form, Dixon-Coles-ρ |
 | `specialCases` | Nachrücker-Rang bei fehlender Drittliga-Lizenz, Insolvenz- und Rückzugsraten |
 | `evaluation`, `prolog` | Intervall 3, Akzeptanzschwelle 40; 257 Stimmen, 2/3-Mehrheit |
@@ -158,7 +162,10 @@ Vereine und generierter Verbandsliga-Vereine) im gleichen Schema herunterladen (
 - **Statistik:** Ewige Tabelle je Spielklasse und Staffel, Chronik je Saison und Liga, Staffelwechsler (nur von einer
   Saison zur direkt folgenden, nach Vereinsüberschneidung), Kennzahlen des Evaluierungsberichts je Saison,
   Zeitraffer der Staffelkarte (Einteilungen Saison für Saison abspielen, mit Neulingen, Abgängen, Staffelwechslern
-  und dem Weg der Staffel-Schwerpunkte).
+  und dem Weg der Staffel-Schwerpunkte), Vergleich mit dem alten System (dieselben Vereine in den fünf bisherigen
+  Regionalligen nach Regionalverband: km je Auswärtsfahrt, Saison-km, Derbys, längste Reise).
+- **Bild-Export:** Jede Einteilung (Entwurf, laufende Saison, Archiv) lässt sich als PNG mit Karte und Staffellisten
+  speichern („Als Bild“).
 - **CSV** (`Statistik → CSV-Export`, Semikolon-getrennt, UTF-8 mit BOM): Vereinshistorie (alle Vereine × Saisons),
   Saisonkennzahlen, Ewige Tabelle, Vereine.
 

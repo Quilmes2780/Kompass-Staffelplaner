@@ -22,11 +22,13 @@ import type { ClubId, GameState } from "../../engine/types";
 import { useStore } from "../store";
 import { ClubLink, CompetitionPicker, LeagueTable, LineChart, SortTable, Tabs } from "../ui/components";
 import { download, eur, fmt, GROUP_HEX, LEVEL_COLORS } from "../ui/format";
+import { ExportImageButton } from "../ui/exportImage";
 import { MapView } from "../ui/MapView";
 import { MetricsGrid } from "./AllocationScreen";
+import { Comparison } from "./Comparison";
 import { Timelapse } from "./Timelapse";
 
-type Tab = "EWIG" | "CHRONIK" | "WECHSLER" | "KENNZAHLEN" | "REKORDE" | "ARCHIV" | "ZEITRAFFER" | "DASHBOARD" | "EXPORT";
+type Tab = "EWIG" | "CHRONIK" | "WECHSLER" | "KENNZAHLEN" | "REKORDE" | "ARCHIV" | "ZEITRAFFER" | "VERGLEICH" | "DASHBOARD" | "EXPORT";
 
 export function StatsScreen() {
   const g = useStore((s) => s.game)!;
@@ -45,6 +47,7 @@ export function StatsScreen() {
           { id: "REKORDE", label: "Rekorde" },
           { id: "ARCHIV", label: "Staffel-Archiv" },
           { id: "ZEITRAFFER", label: "Zeitraffer" },
+          { id: "VERGLEICH", label: "Vergleich mit altem System" },
           { id: "DASHBOARD", label: "Liga-Dashboard" },
           { id: "EXPORT", label: "CSV-Export" },
         ]}
@@ -60,6 +63,7 @@ export function StatsScreen() {
           {tab === "REKORDE" && <Records g={g} />}
           {tab === "ARCHIV" && <Archive g={g} />}
           {tab === "ZEITRAFFER" && <Timelapse g={g} />}
+          {tab === "VERGLEICH" && <Comparison g={g} />}
           {tab === "DASHBOARD" && <Dashboard g={g} />}
           {tab === "EXPORT" && <Export g={g} />}
         </>
@@ -514,6 +518,7 @@ function Archive({ g }: { g: GameState }) {
         <span className="small muted">
           Note {fmt(s.grade, 1)} · Akzeptanz {fmt(s.acceptance, 1)} · {fmt(s.goalsPerGame, 2)} Tore/Spiel · Erlös {eur(s.revenue)}
         </span>
+        {s.allocation && <ExportImageButton g={g} season={s.season} allocation={s.allocation} metrics={s.metrics} />}
       </div>
       {s.metrics && <MetricsGrid g={g} m={s.metrics} />}
       <div className="alloc mt">

@@ -6,6 +6,8 @@ import { optimizeAllocation, randomAllocation } from "../engine/allocation/optim
 import { autoAdvance, beginAllocation, finishSeason, metricsFor, newGame, publishAllocation, simulate } from "../engine/game";
 import { distanceMatrixFor } from "../engine/geo";
 import { checkLeagueInvariants, rlClubs } from "../engine/leagues";
+import { comparisonSeries } from "../engine/compare";
+import { estimateTravelFund } from "../engine/travelFund";
 import { createRng } from "../engine/rng";
 import { chronicle, eternalTable, groupChangeSeasons, seasonKpis, timelapseFrames } from "../engine/stats";
 import { computeTable, doubleRoundRobin } from "../engine/schedule";
@@ -437,5 +439,43 @@ describe("Headless-Langlauf", () => {
       const first = Math.min(...set);
       for (const y of seasons) if (y >= first) expect(set.has(y), `${id} fehlt ${y}`).toBe(true);
     }
+  });
+});
+
+describe("Reisekostenausgleich und Systemvergleich", () => {
+  it("zahlt Vielfahrern am Saisonende einen Zuschuss aus der Liga-Rücklage", () => {
+    const base = newGame({ seed: 11 });
+    const withFund = { ...base, rules: structuredClone(base.rules) };
+    withFund.rules.finance.travelFund = { thresholdKm: 8000, share: 0.5 };
+    const est = estimateTravelFund(withFund, withFund.allocationDraft!.working);
+    expect(est.clubs.length).toBeGreaterThan(0);
+    expect(est.clubs.every((c) => !withFund.clubs[c.id].isReserve && c.km > 8000)).toBe(true);
+    const a = autoAdvance(base);
+    const b = autoAdvance(withFund);
+    const last = b.history.seasons[b.history.seasons.length - 1];
+    expect(last.travelFund!.total).toBeGreaterThan(0);
+    expect(a.history.seasons[a.history.seasons.length - 1].travelFund).toBeUndefined();
+    // die Rücklage trägt genau die Zuschüsse (gleicher Seed, sonst gleicher Verlauf bis zur Auszahlung)
+    expect(a.finance.dfbReserve - b.finance.dfbReserve).toBeGreaterThan(0);
+    const paid = b.history.clubSeasons.filter((r) => r.season === last.season).reduce((s, r) => s + (r.income.travel ?? 0), 0);
+    expect(paid).toBe(last.travelFund!.total);
+  });
+  it("ohne Einstellung ist der Ausgleich aus", () => {
+    const g = newGame({ seed: 11 });
+    expect(estimateTravelFund(g, g.allocationDraft!.working).total).toBe(0);
+  });
+  it("vergleicht dieselben Vereine mit den fünf alten Regionalligen", () => {
+    let g = newGame({ seed: 5 });
+    g = autoAdvance(g);
+    const rows = comparisonSeries(g);
+    expect(rows).toHaveLength(1);
+    const r = rows[0];
+    expect(r.old.groups).toBe(5);
+    expect(Object.values(r.oldSizes).reduce((a, b) => a + b, 0)).toBe(80);
+    expect(r.kompass.groups).toBe(4);
+    expect(r.kompass.gamesPerClub).toBe(38);
+    // Kompass hat weniger, aber weitere Staffeln: mehr km je Auswärtsfahrt als die regionalen Ligen
+    expect(r.kompass.avgKmPerAwayTrip).toBeGreaterThan(r.old.avgKmPerAwayTrip);
+    expect(r.kompass.derbiesTotal).toBe(r.old.derbiesTotal);
   });
 });

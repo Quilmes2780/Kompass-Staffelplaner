@@ -19,6 +19,7 @@ import type { Allocation, AllocationMetrics, ClubId, GameState } from "../../eng
 import { useStore } from "../store";
 import { Ampel, ClubBadge, ClubLink, Kpi, Tabs, Tip } from "../ui/components";
 import { fmt, GROUP_HEX } from "../ui/format";
+import { ExportImageButton } from "../ui/exportImage";
 import { MapView } from "../ui/MapView";
 import { tips } from "../ui/tips";
 import { Tutorial } from "../ui/Tutorial";
@@ -59,6 +60,7 @@ export function AllocationScreen() {
           <button className="btn" onClick={() => act(resetToProposal)}>
             Vorschlag wiederherstellen
           </button>
+          <ExportImageButton g={g} season={g.season} allocation={working} />
           <button className="btn primary" onClick={() => act(publishAllocation)}>
             Veröffentlichen
           </button>
@@ -113,9 +115,12 @@ function AllocationArchiveHint({ g }: { g: GameState }) {
         <p className="muted">
           Die Einteilung ist nur in der Phase „Staffeleinteilung“ bearbeitbar. {g.allocation ? `Aktuell gilt die veröffentlichte Einteilung ${seasonLabel(g.season)}.` : ""}
         </p>
-        <button className="btn" onClick={() => setScreen("SAISON")}>
-          Zur Saison
-        </button>
+        <div className="row">
+          <button className="btn" onClick={() => setScreen("SAISON")}>
+            Zur Saison
+          </button>
+          {g.allocation && (g.phase === "SEASON" || g.phase === "WRAPUP") && <ExportImageButton g={g} season={g.season} allocation={g.allocation} metrics={g.currentMetrics} />}
+        </div>
       </div>
       {g.allocation && (
         <div className="alloc">

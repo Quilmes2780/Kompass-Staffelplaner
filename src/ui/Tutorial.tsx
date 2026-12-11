@@ -3,8 +3,8 @@ import { useStore } from "../store";
 
 const STEPS = [
   {
-    title: "Willkommen in der Verbandszentrale",
-    text: "Sie leiten den Spielbetrieb der viergleisigen Regionalliga. Jedes Jahr teilen Sie 80 Teams auf vier Staffeln à 20 auf – vorrangig nach kurzen Reisewegen, aber mit Augenmaß für Derbys, Planungssicherheit und Zweitvertretungen.",
+    title: "Willkommen in der Geschäftsstelle",
+    text: "Sie leiten als Geschäftsführung der Regionalliga-Gesellschaft den Spielbetrieb der viergleisigen Regionalliga. Jedes Jahr teilen Sie 80 Teams auf vier Staffeln à 20 auf – vorrangig nach kurzen Reisewegen, aber mit Augenmaß für Derbys, Planungssicherheit und Zweitvertretungen.",
   },
   {
     title: "Der Algorithmus-Vorschlag",

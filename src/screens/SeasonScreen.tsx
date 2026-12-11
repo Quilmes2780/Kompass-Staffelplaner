@@ -351,7 +351,7 @@ function Prolog({ g }: { g: GameState }) {
       <h2>Prolog: DFB-Bundestag, 18.12.2026</h2>
       <p>
         Das Kompassmodell braucht eine Zweidrittelmehrheit: <b>{required(g)}</b> von {g.rules.prolog.votesTotal} Stimmen. Werben Sie bei den Delegiertenblöcken mit Zusagen: {PROLOG_LIMITS.HARDSHIP} Härtefallgarantien
-        (Präzedenzfälle) und {PROLOG_LIMITS.FUNDING} Förderpakete à {eur(FUNDING_COST)} aus der DFB-Rücklage.
+        (Präzedenzfälle) und {PROLOG_LIMITS.FUNDING} Förderpakete à {eur(FUNDING_COST)} aus der Liga-Rücklage (DFB-Mittel).
       </p>
       <BlockTable
         blocks={blocks}

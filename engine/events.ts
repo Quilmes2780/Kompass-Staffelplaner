@@ -24,7 +24,7 @@ const TEMPLATES: EventTemplate[] = [
     weight: (s) => (s.season >= s.finance.tvContractUntil ? 10 : 0),
     make: (s) => ({
       title: "Neuausschreibung der Medienrechte",
-      text: `Der Vertrag über die Zentralvermarktung läuft aus (aktuell ${fmt(s.finance.marketingPot)} € p. a.). Drei Angebote liegen vor.`,
+      text: `Der Medienvertrag läuft aus (aktuell ${fmt(s.finance.marketingPot)} € p. a.). Der DFB, der die TV-Vermarktung verantwortet, hat drei Angebote eingeholt und folgt der Empfehlung der Gesellschaft.`,
       options: [
         { id: "LONG", label: "Langfristig mit Free-TV-Partner", description: "4 Jahre, +5 % Erlös, hohe Reichweite. Fans und Medien zufrieden." },
         { id: "PAY", label: "Exklusiv im Pay-TV/Streaming", description: "3 Jahre, +25 % Erlös, aber Fans verärgert, Reichweite sinkt." },

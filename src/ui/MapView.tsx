@@ -5,8 +5,10 @@ import geo from "../../data/geo/de.json";
 import type { ClubId, GameState } from "../../engine/types";
 import { GROUP_HEX, initials } from "./format";
 
-const W = 600;
-const H = 780;
+export const MAP_W = 600;
+const W = MAP_W;
+export const MAP_H = 780;
+const H = MAP_H;
 
 type Feature = { type: "Feature"; id: string; properties: { name: string; home: boolean }; geometry: GeoPermissibleObjects };
 const features = (geo as unknown as { features: Feature[] }).features;
@@ -19,13 +21,13 @@ const projection = geoMercator().fitExtent(
   germany as unknown as GeoPermissibleObjects,
 );
 const path = geoPath(projection);
-const landPaths = features.map((f) => ({ id: f.id, home: f.properties.home, d: path(f as unknown as GeoPermissibleObjects) ?? "" }));
+export const landPaths = features.map((f) => ({ id: f.id, home: f.properties.home, d: path(f as unknown as GeoPermissibleObjects) ?? "" }));
 
 export function project(lon: number, lat: number): [number, number] {
   return projection([lon, lat]) ?? [0, 0];
 }
 
-function hull(points: [number, number][]): [number, number][] {
+export function hull(points: [number, number][]): [number, number][] {
   const p = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
   if (p.length < 3) return p;
   const cross = (o: number[], a: number[], b: number[]) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);

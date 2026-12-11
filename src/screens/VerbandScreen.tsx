@@ -1,7 +1,9 @@
-import { seasonLabel } from "../../config/rules";
+import { useMemo } from "react";
+import { cloneRules, seasonLabel, type RulesConfig } from "../../config/rules";
 import { ACHIEVEMENTS } from "../../engine/evaluation";
 import { acceptance, STAKEHOLDER_LABEL } from "../../engine/stakeholders";
-import { STAKEHOLDERS } from "../../engine/types";
+import { estimateTravelFund, travelFundOf } from "../../engine/travelFund";
+import { REGIONALVERBAENDE, STAKEHOLDERS, type GameState } from "../../engine/types";
 import { useStore } from "../store";
 import { Bar, ClubLink, Kpi, NewsFeed, Tip } from "../ui/components";
 import { eur, fmt } from "../ui/format";
@@ -24,11 +26,17 @@ export function VerbandScreen() {
             <b style={{ fontSize: 20 }}>{fmt(acc, 1)}</b>
           </div>
           <Bar value={acc} />
+          <p className="small muted mt">
+            Träger der Liga ist die Regionalliga-Gesellschaft der fünf Regionalverbände; der DFB finanziert mit und verantwortet die TV-Vermarktung. <Tip text={T.traeger} />
+          </p>
           <table className="t mt">
             <tbody>
               {STAKEHOLDERS.map((k) => (
                 <tr key={k}>
-                  <td style={{ width: 200 }}>{STAKEHOLDER_LABEL[k]}</td>
+                  <td style={{ width: 200 }}>
+                    {STAKEHOLDER_LABEL[k]}
+                    {(REGIONALVERBAENDE as string[]).includes(k) && <span className="small muted"> · Gesellschafter</span>}
+                  </td>
                   <td>
                     <Bar value={g.satisfaction[k] ?? 60} />
                   </td>
@@ -45,8 +53,8 @@ export function VerbandScreen() {
             Finanzen <Tip text={T.finanzen} />
           </h2>
           <div className="grid g3">
-            <Kpi label="Zentralvermarktung (Vertragswert p. a.)" value={eur(g.finance.marketingPot)} sub={`Medienvertrag bis ${seasonLabel(g.finance.tvContractUntil)}`} />
-            <Kpi label="DFB-Rücklage Liga" value={eur(g.finance.dfbReserve)} sub={g.finance.dfbReserve < 0 ? "im Minus – Präsidium unzufrieden" : "deckt Garantien und Förderungen"} />
+            <Kpi label="Medien und Vermarktung (p. a.)" value={eur(g.finance.marketingPot)} sub={`TV-Vermarktung durch den DFB, Vertrag bis ${seasonLabel(g.finance.tvContractUntil)}`} />
+            <Kpi label="Liga-Rücklage der Gesellschaft" value={eur(g.finance.dfbReserve)} sub={g.finance.dfbReserve < 0 ? "im Minus – DFB-Präsidium unzufrieden" : `DFB-Zuschuss ${eur(g.rules.finance.dfbAnnualBudget)} p. a.; deckt Garantien, Förderungen, Reisekostenausgleich`} />
             <Kpi label="Garantie je 1. Mannschaft" value={guarantee ? eur(g.rules.finance.guaranteePerClub) : "ausgelaufen"} sub={`bis ${seasonLabel(g.rules.finance.guaranteeUntilSeason)}, darüber ${g.rules.finance.distributionShare * 100} % Ausschüttung`} />
           </div>
           {g.history.seasons.length > 0 && (
@@ -55,6 +63,7 @@ export function VerbandScreen() {
             </p>
           )}
         </div>
+        <TravelFundCard g={g} />
         <div className="card">
           <h2>Erfolge</h2>
           <div className="grid g2">
@@ -104,3 +113,63 @@ export function VerbandScreen() {
     </div>
   );
 }
+
+function TravelFundCard({ g }: { g: GameState }) {
+  const act = useStore((s) => s.act);
+  const f = travelFundOf(g.rules);
+  const setFund = (p: Partial<typeof f>) =>
+    act((s) => {
+      const rules: RulesConfig = cloneRules(s.rules);
+      rules.finance.travelFund = { ...travelFundOf(s.rules), ...p };
+      return { ...s, rules };
+    });
+  // Schätzung für die laufende Einteilung (oder den Entwurf, solange noch eingeteilt wird)
+  const alloc = g.allocationDraft?.working ?? g.allocation;
+  const est = useMemo(() => (alloc ? estimateTravelFund(g, alloc) : undefined), [g, alloc]);
+  const last = [...g.history.seasons].reverse().find((s) => s.travelFund);
+  return (
+    <div className="card">
+      <h2>
+        Reisekostenausgleich <Tip text={fundTip(g.rules.finance.travelCostPerKm)} />
+      </h2>
+      <div className="grid g2">
+        <label className="field">
+          <span>Zuschuss ab Saison-km</span>
+          <input type="number" step="500" min="0" value={f.thresholdKm} onChange={(e) => setFund({ thresholdKm: Math.max(0, Number(e.target.value) || 0) })} />
+        </label>
+        <label className="field">
+          <span>Übernommener Anteil der Reisekosten darüber</span>
+          <select value={f.share} onChange={(e) => setFund({ share: Number(e.target.value) })}>
+            {[0, 0.25, 0.5, 0.75, 1].map((x) => (
+              <option key={x} value={x}>
+                {x === 0 ? "aus" : `${x * 100} %`}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      {f.share > 0 && est ? (
+        <p className="small mt">
+          {g.allocationDraft ? "Mit dem aktuellen Entwurf" : "In der laufenden Saison"} voraussichtlich <b>{est.clubs.length} Vereine</b>, zusammen <b>{eur(est.total)}</b>
+          {est.clubs.length > 0 && (
+            <>
+              {" "}
+              (am meisten: {est.clubs.slice(0, 3).map((c) => `${g.clubs[c.id].shortName} ${eur(c.subsidy)}`).join(", ")})
+            </>
+          )}
+          .
+        </p>
+      ) : (
+        <p className="small muted mt">Der Ausgleich ist ausgeschaltet.</p>
+      )}
+      {last?.travelFund && (
+        <p className="small muted">
+          Zuletzt {seasonLabel(last.season)}: {last.travelFund.clubs} Vereine, {eur(last.travelFund.total)}.
+        </p>
+      )}
+    </div>
+  );
+}
+
+const fundTip = (perKm: number) =>
+  `Die Gesellschaft übernimmt für 1. Mannschaften einen Teil der Buskosten (${perKm} € je km) oberhalb der Schwelle, ausgezahlt am Saisonende aus der Liga-Rücklage. Bezuschusste Vereine nehmen weite Reisen weniger übel, ihre Regionalverbände werden zufriedener und ihr Etat profitiert. Das DFB-Präsidium sieht die Ausgaben kritisch: je 150.000 € ein Punkt Zufriedenheit weniger (höchstens 4 je Saison).`;
