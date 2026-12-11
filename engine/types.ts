@@ -40,6 +40,8 @@ export interface Club {
   /** erwarteter Zuschauerschnitt in der Regionalliga */
   fanPotential: number;
   stadium: Stadium;
+  /** Aufstiegsambition 0–1, ändert sich jede Saison (fehlt = Startwert aus dem Seed) */
+  ambition?: number;
   colors: [string, string];
   verified: boolean;
   estimated?: string[];

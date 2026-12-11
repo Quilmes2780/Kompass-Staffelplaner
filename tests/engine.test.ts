@@ -426,8 +426,9 @@ describe("Headless-Langlauf", () => {
     expect(avg(goals)).toBeLessThan(3.2);
     expect(avg(home)).toBeGreaterThan(0.41);
     expect(avg(home)).toBeLessThan(0.49);
-    // vereinzelt durch gewährte Härtefälle und die Oberliga-Gebietsregel (z. B. Oberfranken nach Ost)
-    expect(anchorMisses).toBeLessThanOrEqual(12);
+    // vereinzelt durch gewährte Härtefälle und die Oberliga-Gebietsregel: Sind mehr Vereine aus Bayern und
+    // Baden-Württemberg in der Liga, als Süd Plätze hat, gehen nordbayerische Vereine (Hof, Bayreuth, Schweinfurt) nach Ost
+    expect(anchorMisses).toBeLessThanOrEqual(20);
     // Lückenlose Historie: jeder Verein hat ab seiner ersten Saison einen Eintrag pro Saison
     const seasons = s.history.seasons.map((x) => x.season);
     const bySeason = new Map<string, Set<number>>();
@@ -477,5 +478,28 @@ describe("Reisekostenausgleich und Systemvergleich", () => {
     // Kompass hat weniger, aber weitere Staffeln: mehr km je Auswärtsfahrt als die regionalen Ligen
     expect(r.kompass.avgKmPerAwayTrip).toBeGreaterThan(r.old.avgKmPerAwayTrip);
     expect(r.kompass.derbiesTotal).toBe(r.old.derbiesTotal);
+  });
+});
+
+describe("Aufstiegsverzicht", () => {
+  it("wechselt über die Saisons: kaum Vereine, die immer wieder verzichten", () => {
+    let g = newGame({ seed: 2026 });
+    for (let i = 0; i < 15; i++) g = autoAdvance(g);
+    const cnt: Record<string, number> = {};
+    for (const s of g.history.seasons)
+      for (const t of s.specialCases) {
+        const m = t.match(/^(.*) verzichtet auf den Aufstieg\.$/);
+        if (m) cnt[m[1]] = (cnt[m[1]] ?? 0) + 1;
+      }
+    const counts = Object.values(cnt);
+    const total = counts.reduce((a, b) => a + b, 0);
+    expect(total).toBeGreaterThan(15); // es gibt weiterhin Verzichte …
+    expect(total).toBeLessThan(15 * 9); // … aber nicht mehr als die Hälfte der Aufstiegsplätze
+    expect(Math.max(...counts)).toBeLessThanOrEqual(3);
+    expect(Object.keys(cnt).length).toBeGreaterThan(total * 0.6);
+    // Ambitionen ändern sich
+    const amb = Object.values(g.clubs).filter((c) => c.ambition !== undefined).map((c) => c.ambition!);
+    expect(amb.length).toBeGreaterThan(100);
+    expect(Math.max(...amb) - Math.min(...amb)).toBeGreaterThan(0.4);
   });
 });

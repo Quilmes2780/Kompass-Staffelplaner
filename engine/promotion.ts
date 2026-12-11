@@ -2,14 +2,14 @@
 // Aufstiegsrunden, Relegation um den halben Platz und Sonderfällen.
 import { abstractTable } from "./abstract";
 import { cloneLeagues, leagueIndex, levelRank, rlClubs } from "./leagues";
-import { rngFor, type Rng } from "./rng";
+import { rngFor } from "./rng";
 import { balanceOberligen, reserveAllowedInOberliga } from "./setup";
 import { competitionTable } from "./season";
 import { playPromotionRound, playTie } from "./ties";
 import type { ClubId, GameState, LeagueRef, Leagues, Level, Movement, PromotionRoundResult, TableRow, Tie } from "./types";
 import { GEBIETE } from "./types";
 import type { Entrant } from "../config/rules";
-import { hasHardDeficits } from "./licensing";
+import { renounces } from "./ambition";
 
 export interface PromotionOutcome {
   leagues: Leagues;
@@ -23,6 +23,8 @@ export interface PromotionOutcome {
   playoffs: Tie[];
   promotionRounds: PromotionRoundResult[];
   specialCases: string[];
+  /** Vereine, die trotz sportlicher Qualifikation auf den Aufstieg verzichtet haben */
+  renounced: ClubId[];
   enlargedOberligen: string[];
   /** Saison-Rang je Verein (für Nachrücker-Regeln) */
   rankOf: Record<ClubId, { compId: string; rank: number; ppg: number }>;
@@ -152,6 +154,7 @@ export function resolvePromotion(state: GameState): PromotionOutcome {
   const promotedFromOL: ClubId[] = [];
   const promotionRounds: PromotionRoundResult[] = [];
   const taken = new Set<ClubId>();
+  const renounced = new Set<ClubId>();
   const resolveEntrant = (e: Entrant): ClubId | undefined => {
     const t = tables[e.oberligaId];
     if (!t) return undefined;
@@ -159,8 +162,9 @@ export function resolvePromotion(state: GameState): PromotionOutcome {
       const id = t[rank - 1].clubId;
       if (taken.has(id)) continue;
       if (!rlEligible(state, id, fullIdx)) continue;
-      // Verzicht (z. B. fehlende Infrastruktur, Etat) – deterministisch je Verein und Saison
-      if (renounces(state, id, rng)) {
+      // Verzicht (Infrastruktur, Etat, Ambition) – deterministisch je Verein und Saison, siehe ambition.ts
+      if (renounces(state, id)) {
+        renounced.add(id);
         if (rank === e.rank) specialCases.push(`${state.clubs[id].name} verzichtet auf den Aufstieg.`);
         continue;
       }
@@ -279,19 +283,12 @@ export function resolvePromotion(state: GameState): PromotionOutcome {
     playoffs,
     promotionRounds,
     specialCases,
+    renounced: [...renounced],
     enlargedOberligen,
     rankOf,
   };
 }
 
-function renounces(state: GameState, id: ClubId, _rng: Rng): boolean {
-  const c = state.clubs[id];
-  // Ohne Aussicht auf die Regionalliga-Zulassung (Pflichtmängel) beantragen die meisten Vereine keinen Aufstieg;
-  // kleine Vereine mit sehr kleinem Stadion verzichten auch sonst häufiger.
-  const hard = hasHardDeficits(state, id, state.season + 1);
-  const p = hard ? (c.budget > 1_000_000 ? 0.5 : 0.85) : c.stadium.capacity < 2000 ? 0.12 : 0.03;
-  return rngFor(state.seed, state.season, "renounce", id).chance(p);
-}
 
 /** Zweitvertretungen müssen mindestens eine Ebene unter dem Mutterverein spielen (sonst Zwangsabstieg). */
 export function enforceReserves(state: GameState, l: Leagues, movements: Record<ClubId, Movement>, notes: string[]): void {

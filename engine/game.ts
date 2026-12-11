@@ -5,6 +5,7 @@ import { computeMetrics } from "./allocation/metrics";
 import { groupChangers } from "./allocation/matching";
 import { optimizeAllocation } from "./allocation/optimizer";
 import { applyConcessions, defaultBlocks, FUNDING_COST, required, reversalBlocks, vote } from "./assembly";
+import { evolveAmbitions } from "./ambition";
 import { distributeRevenue, evolveClubs } from "./economy";
 import { buildEvaluation, checkAchievements, evaluationDue, ACHIEVEMENTS, seasonGrade } from "./evaluation";
 import { autoResolveEvents, generateEvents, resolveEvent } from "./events";
@@ -335,6 +336,7 @@ export function finishSeason(state: GameState): GameState {
     // Ligen umstellen und Vereine entwickeln
     s.leagues = out.leagues;
     evolveClubs(s, out.movements);
+    evolveAmbitions(s, out.rankOf, out.movements, out.renounced);
     for (const rec of s.history.clubSeasons) if (rec.season === s.season) rec.budgetEnd = s.clubs[rec.clubId].budget;
     // Zufriedenheit
     for (const [id, m] of Object.entries(out.movements)) {

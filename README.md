@@ -36,6 +36,12 @@ Jahreszyklus: **Staffeleinteilung → Saison → Saisonabschluss → (alle 3 Sai
 → Zulassungsverfahren → nächste Einteilung.** Optional davor der Prolog „Bundestag 18.12.2026“ (Lobby-Minispiel,
 bei Niederlage Alternativszenario 22/5-Modell). Game over, wenn nach einer Evaluierung die Rückabwicklung beschlossen wird.
 
+**Aufstiegsverzicht** (`engine/ambition.ts`): Ob ein sportlich qualifizierter Oberligist den Aufstieg annimmt, hängt von
+Infrastruktur (Kapazität, Flutlicht), Etat und seiner Aufstiegsambition ab. Die Ambition ändert sich jede Saison (Erfolg,
+Abstieg, Zufall; nach einem Verzicht folgt oft ein neuer Anlauf). Ambitionierte, erfolgreiche Oberligisten bauen ihr
+Stadion aus. Bei Zweitvertretungen entscheidet der Profiverein, abhängig von seiner Spielklasse. Im Vereinsprofil stehen
+Ambition und aktuelle Verzichtswahrscheinlichkeit.
+
 ## Architektur
 
 | Pfad | Inhalt |

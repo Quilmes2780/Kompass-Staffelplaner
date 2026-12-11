@@ -1,4 +1,5 @@
 import { useMemo } from "react";
+import { ambitionOf, renounceProbability } from "../../engine/ambition";
 import { seasonLabel } from "../../config/rules";
 import { leagueIndex, leagueLabel } from "../../engine/leagues";
 import { clubHistory, rivalryRecord } from "../../engine/stats";
@@ -118,6 +119,11 @@ function ClubProfileBody({ g, id, onClose }: { g: GameState; id: string; onClose
           <div className="v" style={{ fontSize: 15 }}>
             {fmt(c.stadium.capacity)} ({c.stadium.seats} Sitz, {c.stadium.lux} lx, {c.stadium.pressSeats} Presse)
           </div>
+          {cur && cur.level !== "RL" && cur.level !== "L3" && cur.level !== "BL" && cur.level !== "BL2" && (
+            <div className="small muted" title="Ändert sich jede Saison: steigt mit Erfolg und nach einem Verzicht oft wieder, sinkt nach Rückschlägen. Entscheidet mit Infrastruktur und Etat, ob der Verein einen Aufstieg annimmt.">
+              Aufstiegsambition: {ambitionLabel(ambitionOf(g, id))} · Verzicht bei Aufstieg zu {fmt(renounceProbability(g, id) * 100)} %
+            </div>
+          )}
         </div>
         <div className="kpi">
           <div className="l">Zufriedenheit</div>
@@ -240,4 +246,8 @@ function ClubProfileBody({ g, id, onClose }: { g: GameState; id: string; onClose
       </div>
     </div>
   );
+}
+
+function ambitionLabel(a: number): string {
+  return a >= 0.75 ? "sehr hoch" : a >= 0.55 ? "hoch" : a >= 0.4 ? "mittel" : a >= 0.25 ? "gering" : "sehr gering";
 }
