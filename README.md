@@ -82,20 +82,20 @@ Der komplette Spielstand ist ein JSON-Objekt `GameState` (`engine/types.ts`), oh
 | `halfSlotPlayoff` | Relegation Bayern/Nordost, Modus `TWO_LEGS` / `SINGLE_NEUTRAL` / `ALTERNATING_SINGLE` |
 | `maxFallbackRank` | bis zu welchem Platz in derselben Oberliga nachgerückt wird (5) |
 | `oberliga` | `poolSize` 10, `maxTemporaryExtra` 4 (temporäre Aufstockung), `reservoirSize` 6 |
-| `allocation` | `roadFactor` 1,25; `mode` CLUSTER/COMPASS; `compassStart` N/O/S/W; Strafgewichte (Derby je Gewichtspunkt 150 km, Zweitvertretungs-Überhang, Staffelwechsel, Verein außerhalb seiner Ankerstaffel 10.000 km, Verein jenseits der erlaubten Staffeln seines Oberliga-Gebiets 20.000 km, Leistungsbalance). Die Zweitvertretungs-Grenze wiegt im Optimierer immer mindestens zehnmal so schwer wie Anker und Oberliga-Gebiete. Ältere Spielstände erhalten Ankerregionen und Oberliga-Grenze beim Laden. |
+| `allocation` | `roadFactor` 1,25; `mode` CLUSTER/COMPASS; `compassStart` N/O/S/W; Strafgewichte (Derby je Gewichtspunkt 150 km, Zweitvertretungs-Überhang, Staffelwechsel, Verein außerhalb seiner Ankerstaffel 10.000 km, Verein jenseits der erlaubten Staffeln seines Oberliga-Gebiets 20.000 km, Leistungsbalance). Die Zweitvertretungs-Warnschwelle wiegt im Optimierer immer mindestens zehnmal so schwer wie Anker und Oberliga-Gebiete, damit der Vorschlag sie möglichst einhält. Ältere Spielstände erhalten Ankerregionen und Oberliga-Grenze beim Laden. |
 | `licensing` | ≥ 2.500 Plätze, ≥ 100 Sitzplätze, ≥ 200 lx (Ziel 400), ≥ 3 Presseplätze; Kapazität/Flutlicht Pflicht ab 2030; wirtschaftliche Stufen |
 | `finance` | Garantie 40.000 € bis 2031/32, 90 % Ausschüttung, ≥ 500.000 € je Regionalverband, Vermarktungsbasis, Reisekosten, Ticketpreis, DFB-Zuschuss |
 | `match` | Torbasis, Heimvorteil, Stärkeskala, Reise-Ermüdung, Derby-Bonus, Form, Dixon-Coles-ρ |
 | `specialCases` | Nachrücker-Rang bei fehlender Drittliga-Lizenz, Insolvenz- und Rückzugsraten |
 | `evaluation`, `prolog` | Intervall 3, Akzeptanzschwelle 40; 257 Stimmen, 2/3-Mehrheit |
 
-Einige Parameter (Straßenfaktor, Gewichtungen, Zweitvertretungs-Grenze, Vorschlagsmodus, Schwierigkeit, Prolog) lassen sich
+Einige Parameter (Straßenfaktor, Gewichtungen, Zweitvertretungs-Warnschwelle, Vorschlagsmodus, Schwierigkeit, Prolog) lassen sich
 im Spiel unter **Einstellungen** ändern. Der Spielstand speichert seine eigene Kopie des Regelwerks.
 
 **Fachliche Annahmen** (aus dem Antrag nicht eindeutig, deshalb konfigurierbar):
 Oberliga-Kontingente: West und Südwest je 3 Meister + Aufstiegsrunde der Vizemeister um 1 Platz; Nord: Meister
 Niedersachsen direkt, Meister HH/SH/HB spielen um 2 Plätze; Bayern/Nordost je 2 Meister + bester Vizemeister in die
-Relegation. Die Sonderregel „mehr als 7 Zweitvertretungen“ ist als harte Obergrenze umgesetzt. Garantie und
+Relegation. Die Sonderregel „mehr als 7 Zweitvertretungen“ ist als Warnung umgesetzt: Der Optimierer vermeidet sie, die Veröffentlichung bleibt aber möglich. Garantie und
 Ausschüttung gehen an 1. Mannschaften. Das 22/5-Modell ist als 5 × 18 mit Meister-Rotation angenommen.
 
 ## Stammdaten

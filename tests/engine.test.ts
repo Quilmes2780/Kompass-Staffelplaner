@@ -166,6 +166,16 @@ describe("Staffeleinteilung (Optimierer)", () => {
     g = newGame({ seed: 3 });
     expect(() => publishAllocation(g)).not.toThrow();
   });
+  it("zu viele Zweitvertretungen sind nur eine Warnung und blockieren die Veröffentlichung nicht", () => {
+    const g0 = newGame({ seed: 3 });
+    const g = { ...g0, rules: structuredClone(g0.rules) };
+    g.rules.rl.maxReservesPerGroup = 1;
+    const m = metricsFor(g, g.allocationDraft!.working);
+    expect(m.violations).toHaveLength(0);
+    expect(m.warnings.map((w) => w.rule)).toContain("Zweitvertretungen");
+    expect(m.ampel.valid).toBe("yellow");
+    expect(() => publishAllocation(g)).not.toThrow();
+  });
 });
 
 describe("Saisonsimulation und Auf-/Abstieg", () => {

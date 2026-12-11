@@ -167,7 +167,7 @@ Leichte Dixon-Coles-Korrektur für realistischere Remisquote (~25 %).
 Relegation BY/NO: Hin- und Rückspiel (konfigurierbar: Einzelspiel neutral, alternierendes Heimrecht).
 Verzichtet ein Berechtigter (keine Zulassung/Antrag), rückt der Nächstplatzierte derselben Oberliga nach.
 
-**Zweitvertretungen > 7 je Staffel:** harte Nebenbedingung im Optimierer (Limit in `rules.ts`), Veröffentlichung blockiert.
+**Zweitvertretungen > 7 je Staffel:** starker Strafterm im Optimierer (Schwelle in `rules.ts`), in der Regelprüfung als Warnung; Veröffentlichung bleibt möglich.
 **Kompass-Rotation:** Vereine nach Polarwinkel um den Schwerpunkt aller 80 Teams sortiert, beginnend beim Startwinkel
 (N/O/S/W), in 4 Sektoren à 20 geschnitten, danach optional Swap-Feinschliff.
 **Meister ohne Drittliga-Lizenz:** Default: Nächstplatzierter derselben Staffel mit Lizenz (bis Platz 3), sonst bleibt der Platz leer und die 3. Liga reduziert ihre Absteigerzahl.
@@ -188,7 +188,7 @@ Mit (★) markierte Punkte sind blockierend für M1–M3; alle anderen haben ein
 3. ★ **Gebietsregeln der 5. Ebene:** Passt die obige Default-Verteilung (insb. Nord mit 4 Oberligen)?
 4. ★ **Simulationstiefe** Oberligen/Profiligen wie in Abschnitt 3 (abstrakt) – oder Oberligen voll simulieren?
 5. **Sonderregel > 7 Zweitvertretungen:** Kennt der Antrag eine konkrete Rechtsfolge (z. B. Umverteilung, Losentscheid)?
-   Default: harte Obergrenze 7.
+   Default: Warnung ab 8 (Entscheidung 11.12.2026), keine Sperre.
 6. **22/5-Modell (Prolog-Niederlage):** Was genau bedeutet „22/5“ (5 Staffeln à wie vielen Teams, Aufstiegsmodus)?
 7. **Kartendaten:** Ich würde die Bundesland-Grenzen aus Natural Earth (Public Domain, Admin-1) herunterladen,
    vereinfachen und als TopoJSON (~50–100 KB) einchecken. Einverstanden?

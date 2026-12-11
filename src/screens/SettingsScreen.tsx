@@ -93,7 +93,7 @@ function NewGameCard() {
           <input type="number" step="25" min="0" value={derbyW} onChange={(e) => setDerbyW(Number(e.target.value))} />
         </label>
         <label className="field">
-          <span>Zweitvertretungs-Grenze je Staffel</span>
+          <span>Warnschwelle Zweitvertretungen je Staffel</span>
           <input type="number" min="1" max="20" value={maxRes} onChange={(e) => setMaxRes(Number(e.target.value))} />
         </label>
         <label className="field">
@@ -185,7 +185,7 @@ function CurrentSettings({ g }: { g: GameState }) {
           <input type="number" step="500" min="0" value={g.rules.allocation.weights.strengthImbalance} onChange={(e) => setRules((r) => (r.allocation.weights.strengthImbalance = Number(e.target.value)))} />
         </label>
         <label className="field">
-          <span>Zweitvertretungs-Grenze je Staffel</span>
+          <span>Warnschwelle Zweitvertretungen je Staffel</span>
           <input type="number" min="1" max="20" value={g.rules.rl.maxReservesPerGroup} onChange={(e) => setRules((r) => (r.rl.maxReservesPerGroup = Number(e.target.value)))} />
         </label>
         <label className="field">

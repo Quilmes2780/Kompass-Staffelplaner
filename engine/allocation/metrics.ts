@@ -47,15 +47,6 @@ export function validateAllocation(inp: Omit<MetricsInput, "dm" | "derbies">): R
   const extra = [...seen.keys()].filter((id) => !expected.has(id));
   if (extra.length)
     v.push({ rule: "Spielberechtigung", message: `Nicht für die Regionalliga qualifiziert: ${extra.map((d) => clubs[d]?.shortName ?? d).join(", ")}.`, clubs: extra });
-  for (const g of groupIds) {
-    const res = (allocation.groups[g] ?? []).filter((id) => clubs[id]?.isReserve);
-    if (res.length > rules.rl.maxReservesPerGroup)
-      v.push({
-        rule: "Zweitvertretungs-Grenze",
-        message: `Staffel ${g} hat ${res.length} Zweitvertretungen (Sonderregel: höchstens ${rules.rl.maxReservesPerGroup}).`,
-        clubs: res,
-      });
-  }
   const maxOl = rules.rl.maxGroupsPerOberliga ?? 0;
   if (maxOl > 0) {
     // Oberliga-Gebiet → Staffel → Vereine
@@ -78,6 +69,22 @@ export function validateAllocation(inp: Omit<MetricsInput, "dm" | "derbies">): R
     }
   }
   return v;
+}
+
+/** Hinweise ohne Sperrwirkung: Staffeln mit mehr Zweitvertretungen als die Warnschwelle */
+export function allocationWarnings(inp: Pick<MetricsInput, "allocation" | "clubs" | "rules">): RuleViolation[] {
+  const { allocation, clubs, rules } = inp;
+  const w: RuleViolation[] = [];
+  for (const g of rules.rl.groupIds) {
+    const res = (allocation.groups[g] ?? []).filter((id) => clubs[id]?.isReserve);
+    if (res.length > rules.rl.maxReservesPerGroup)
+      w.push({
+        rule: "Zweitvertretungen",
+        message: `Staffel ${g} hat ${res.length} Zweitvertretungen (Warnschwelle: ${rules.rl.maxReservesPerGroup}). Die Einteilung darf trotzdem veröffentlicht werden.`,
+        clubs: res,
+      });
+  }
+  return w;
 }
 
 export function gini(values: number[]): number {
@@ -175,6 +182,7 @@ export function computeMetrics(inp: MetricsInput): AllocationMetrics {
     co2Tonnes: Math.round((totalKm * CO2_PER_KM) / 1000),
     oberligaRisk,
     violations,
+    warnings: allocationWarnings(inp),
     ampel: {},
   };
   m.ampel = ampelFor(m, rules);
@@ -219,6 +227,6 @@ function ampelFor(m: AllocationMetrics, rules: RulesConfig): Record<string, Ampe
     changes: a(m.groupChanges, 15, 30),
     balance: a(m.strengthSpread, 1.5, 3),
     oberliga: a(Math.max(0, ...m.oberligaRisk.map((x) => x.expected)), 2.6, 3.6),
-    valid: m.violations.length ? "red" : "green",
+    valid: m.violations.length ? "red" : m.warnings.length ? "yellow" : "green",
   };
 }

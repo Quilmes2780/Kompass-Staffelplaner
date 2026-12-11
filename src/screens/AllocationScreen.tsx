@@ -182,7 +182,7 @@ export function MetricsGrid({ g, m, optimumKm }: { g: GameState; m: AllocationMe
             ))}
           </span>
         }
-        sub={`Grenze: ${g.rules.rl.maxReservesPerGroup}`}
+        sub={`Warnschwelle: ${g.rules.rl.maxReservesPerGroup}`}
       />
       <Kpi label="Staffelwechsler ggü. Vorjahr" ampel={m.ampel.changes} tip={T.wechsler} value={g.allocation ? m.groupChanges : "–"} sub={g.allocation ? "Planungssicherheit" : "erste Saison"} />
       <Kpi
@@ -213,7 +213,7 @@ export function MetricsGrid({ g, m, optimumKm }: { g: GameState; m: AllocationMe
         label="Regelprüfung"
         ampel={m.ampel.valid}
         value={m.violations.length ? `${m.violations.length} Verstoß${m.violations.length > 1 ? "e" : ""}` : "gültig"}
-        sub={m.violations[0]?.rule}
+        sub={m.violations[0]?.rule ?? (m.warnings.length ? `${m.warnings.length} Hinweis${m.warnings.length > 1 ? "e" : ""}` : undefined)}
       />
     </div>
   );
@@ -468,6 +468,19 @@ function RuleCheck({ g, working }: { g: GameState; working: Allocation }) {
           <Ampel v="green" />
           Die Einteilung erfüllt alle Regeln und kann veröffentlicht werden.
         </p>
+      )}
+      {m.warnings.length > 0 && (
+        <div className="news mt">
+          {m.warnings.map((v, i) => (
+            <div key={i} className="item">
+              <b>
+                <Ampel v="yellow" />
+                Hinweis: {v.rule}
+              </b>
+              <div className="small">{v.message}</div>
+            </div>
+          ))}
+        </div>
       )}
       <h4 className="mt">Regeln</h4>
       <ul className="small">

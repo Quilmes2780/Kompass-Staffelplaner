@@ -176,6 +176,8 @@ export interface AllocationMetrics {
   co2Tonnes: number;
   oberligaRisk: { oberligaId: string; expected: number; max: number }[];
   violations: RuleViolation[];
+  /** Hinweise, die eine Veröffentlichung nicht blockieren (z. B. mehr als 7 Zweitvertretungen) */
+  warnings: RuleViolation[];
   ampel: Record<string, Ampel>;
 }
 
