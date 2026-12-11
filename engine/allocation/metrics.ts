@@ -13,6 +13,8 @@ export interface MetricsInput {
   dm: DistanceMatrix;
   rules: RulesConfig;
   previous?: Allocation;
+  /** Sicherheitsauflagen: Paare, die nicht in derselben Staffel spielen dürfen */
+  separate?: { a: ClubId; b: ClubId }[];
   /** Oberliga-ID → Name, für lesbare Regelmeldungen */
   oberligaNames?: Record<string, string>;
 }
@@ -47,6 +49,15 @@ export function validateAllocation(inp: Omit<MetricsInput, "dm" | "derbies">): R
   const extra = [...seen.keys()].filter((id) => !expected.has(id));
   if (extra.length)
     v.push({ rule: "Spielberechtigung", message: `Nicht für die Regionalliga qualifiziert: ${extra.map((d) => clubs[d]?.shortName ?? d).join(", ")}.`, clubs: extra });
+  for (const x of inp.separate ?? []) {
+    const ga = seen.get(x.a);
+    if (ga && ga === seen.get(x.b))
+      v.push({
+        rule: "Sicherheitsauflage",
+        message: `${clubs[x.a]?.shortName ?? x.a} und ${clubs[x.b]?.shortName ?? x.b} dürfen nach Ausschreitungen nicht in derselben Staffel spielen (beide in ${ga}).`,
+        clubs: [x.a, x.b],
+      });
+  }
   const maxOl = rules.rl.maxGroupsPerOberliga ?? 0;
   if (maxOl > 0) {
     // Oberliga-Gebiet → Staffel → Vereine

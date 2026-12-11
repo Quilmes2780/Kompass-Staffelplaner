@@ -110,10 +110,17 @@ export function expectedRlClubs(state: GameState): ClubId[] {
   return rlClubs(state.leagues);
 }
 
-function together(hardship: HardshipRequest[]) {
-  return hardship
-    .filter((h) => h.decision === "GRANTED" && h.partnerId)
-    .map((h) => ({ a: h.clubId, b: h.partnerId!, weight: 100_000 }));
+/** Sicherheitsauflagen, die für die Einteilung der laufenden Saison gelten */
+export function activeSeparations(state: GameState): { a: ClubId; b: ClubId; until: number; reason: string }[] {
+  return (state.separations ?? []).filter((x) => x.until >= state.season);
+}
+
+function together(state: GameState, hardship: HardshipRequest[]) {
+  return [
+    ...hardship.filter((h) => h.decision === "GRANTED" && h.partnerId).map((h) => ({ a: h.clubId, b: h.partnerId!, weight: 100_000 })),
+    // negatives Paargewicht: Trennung wird belohnt, also Zusammenlegen bestraft (Auflage überwiegt das Derby-Gewicht)
+    ...activeSeparations(state).map((x) => ({ a: x.a, b: x.b, weight: -200_000 })),
+  ];
 }
 
 function fixedFromHardship(hardship: HardshipRequest[]): Record<ClubId, string> {
@@ -132,7 +139,7 @@ function optimize(state: GameState, fixed: Record<ClubId, string>, hardship: Har
     rules,
     seed: hashKeys(state.seed, [state.season, key]),
     fixed,
-    together: together(hardship),
+    together: together(state, hardship),
     previous: state.allocation,
   });
 }
@@ -163,6 +170,7 @@ export function metricsFor(state: GameState, allocation: Allocation): Allocation
     dm: distanceMatrixFor(state.clubs, state.rules.allocation.roadFactor),
     rules: state.rules,
     previous: state.allocation,
+    separate: activeSeparations(state),
     oberligaNames: Object.fromEntries(state.oberligen.map((o) => [o.id, o.name])),
   });
 }

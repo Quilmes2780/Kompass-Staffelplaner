@@ -73,6 +73,7 @@ export function evolveAmbitions(
     a += 0.12 * (0.5 - a) + rng.normal(0, 0.09);
     const r = rankOf[id];
     if (r && r.compId.startsWith("OL-")) a += r.rank <= 2 ? 0.08 : r.rank <= 5 ? 0.03 : r.rank >= 12 ? -0.04 : 0;
+    if (r && r.compId.startsWith("RL-")) a += r.rank <= 3 ? 0.05 : r.rank >= 17 ? -0.03 : 0;
     if (movements[id] === "RELEGATED" || movements[id] === "FORCED_RELEGATION") a -= 0.06;
     if (movements[id] === "PROMOTED") a += 0.04;
     if (gaveUp.has(id)) {
@@ -102,4 +103,45 @@ export function evolveAmbitions(
     c.budget = Math.max(120_000, Math.round((c.budget - 60_000) / 1000) * 1000);
     addNews(state, `${c.name} baut das Stadion aus und wird regionalligatauglich`, "pos", [id]);
   }
+}
+
+export type L3Verdict =
+  | { ok: true; note?: string }
+  | { ok: false; reason: "BLOCKED" | "RENOUNCE" | "NO_LICENSE" };
+
+/**
+ * Aufstieg Regionalliga → 3. Liga: Verzicht und Zulassung hängen von Ambition, Etat und Stadion ab.
+ * Zweitvertretungen spielen im Stadion des Profivereins; der Profiverein entscheidet nach Strategie und Spielklasse.
+ * Vereinen ohne Zulassung gelingt mit Ambition oft die Nachbesserung (Ausweichstadion, Sponsor, Investor).
+ * Ergebnis ist je Verein und Saison deterministisch; eine Nachbesserung ändert Stadion/Etat des Vereins.
+ */
+export function l3Verdict(state: GameState, id: ClubId, parentLevel: string | undefined): L3Verdict {
+  const c = state.clubs[id];
+  const r = state.rules.l3;
+  const a = ambitionOf(state, id);
+  const rng = rngFor(state.seed, state.season, "l3", id);
+  if (c.parentId) {
+    if (parentLevel !== "BL" && parentLevel !== "BL2") return { ok: false, reason: "BLOCKED" };
+    const p = 0.04 + (parentLevel === "BL2" ? 0.12 : 0) + 0.35 * (1 - a) ** 2;
+    return rng.chance(clamp(p, 0.03, 0.6)) ? { ok: false, reason: "RENOUNCE" } : { ok: true };
+  }
+  const capShort = c.stadium.capacity < r.licenseMinCapacity;
+  const budgetShort = c.budget < r.licenseMinBudget;
+  // freiwilliger Verzicht (wirtschaftliches Risiko der 3. Liga)
+  if (rng.chance(clamp(0.01 + 0.18 * (1 - a) ** 2 + (budgetShort ? 0.08 : 0), 0.01, 0.4))) return { ok: false, reason: "RENOUNCE" };
+  if (!capShort && !budgetShort) return { ok: true };
+  // Nachbesserung im Lizenzverfahren
+  const p = clamp(0.2 + 0.6 * a - (capShort && budgetShort ? 0.15 : 0), 0.05, 0.85);
+  if (!rng.chance(p)) return { ok: false, reason: "NO_LICENSE" };
+  const fixes: string[] = [];
+  if (capShort) {
+    c.stadium.capacity = r.licenseMinCapacity + 250 * rng.int(0, 12);
+    c.stadium.seats = Math.max(c.stadium.seats, 2000);
+    fixes.push(rng.chance(0.5) ? "Ausweichstadion" : "Stadionausbau");
+  }
+  if (budgetShort) {
+    c.budget = Math.round((r.licenseMinBudget * (1.02 + 0.1 * rng.next())) / 1000) * 1000;
+    fixes.push(rng.chance(0.5) ? "neuer Hauptsponsor" : "Bürgschaft der Kommune");
+  }
+  return { ok: true, note: `${c.name} erhält die Drittliga-Zulassung nach Nachbesserung (${fixes.join(", ")}).` };
 }

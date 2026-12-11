@@ -42,6 +42,14 @@ Abstieg, Zufall; nach einem Verzicht folgt oft ein neuer Anlauf). Ambitionierte,
 Stadion aus. Bei Zweitvertretungen entscheidet der Profiverein, abhängig von seiner Spielklasse. Im Vereinsprofil stehen
 Ambition und aktuelle Verzichtswahrscheinlichkeit.
 
+**Aufstieg in die 3. Liga:** Auch hier entscheiden Ambition, Etat (≥ 1,8 Mio. €) und Stadion (≥ 5.000 Plätze). Vereinen ohne
+Zulassung gelingt oft eine Nachbesserung (Ausweichstadion, Stadionausbau, Sponsor, kommunale Bürgschaft). Zweitvertretungen
+spielen im Stadion des Profivereins; ob sie aufsteigen, entscheidet der Profiverein (nur aus Bundesliga oder 2. Bundesliga).
+
+**Ereignisse:** Ein gefördertes Stadionprojekt baut immer sichtbar aus (zuerst Regionalliga-, dann Drittliga-Kriterien).
+Wird ein Derby nach Ausschreitungen getrennt, gilt für die nächsten zwei Einteilungen eine Sicherheitsauflage: Beide Vereine
+müssen in verschiedene Staffeln, sonst ist die Einteilung nicht veröffentlichungsfähig.
+
 ## Architektur
 
 | Pfad | Inhalt |

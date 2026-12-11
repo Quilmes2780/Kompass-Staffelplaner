@@ -1,9 +1,10 @@
 // Zwischensaison-Ereignisse mit Entscheidungsoptionen.
+import { seasonLabel } from "../config/rules";
 import { rlClubs } from "./leagues";
 import { addNews, nextId } from "./news";
 import { rngFor, type Rng } from "./rng";
 import { adjust } from "./stakeholders";
-import type { ClubId, GameEvent, GameState } from "./types";
+import type { Club, ClubId, GameEvent, GameState } from "./types";
 
 interface EventTemplate {
   kind: string;
@@ -17,6 +18,26 @@ const pickClub = (s: GameState, rng: Rng, filter: (id: ClubId) => boolean = () =
   const list = rlClubs(s.leagues).filter(filter);
   return list.length ? rng.pick(list) : undefined;
 };
+
+/**
+ * Ausbauschritte für ein gefördertes Stadionprojekt: zuerst die Regionalliga-Kriterien, dann das Flutlicht-Ziel,
+ * bei regionalligatauglichen Stadien der Ausbau auf Drittliga-Niveau. Leer = nichts mehr zu fördern.
+ */
+export function stadiumPlan(s: GameState, id: ClubId): { label: string; apply: (st: Club["stadium"]) => void }[] {
+  const st = s.clubs[id].stadium;
+  const L = s.rules.licensing;
+  const L3 = s.rules.l3.licenseMinCapacity;
+  const steps: { label: string; apply: (x: Club["stadium"]) => void }[] = [];
+  const rlReady = st.capacity >= L.minCapacity;
+  if (!rlReady) steps.push({ label: `Kapazität auf ${fmt(L.minCapacity + 500)} (Regionalliga)`, apply: (x) => void (x.capacity = Math.max(x.capacity, L.minCapacity + 500)) });
+  else if (st.capacity < L3) steps.push({ label: `Kapazität auf ${fmt(L3)} (Drittliga-Zulassung)`, apply: (x) => void (x.capacity = Math.max(x.capacity, L3)) });
+  if (st.seats < L.minSeats || (rlReady && st.capacity < L3 && st.seats < 2000))
+    steps.push({ label: `Sitzplätze auf ${fmt(rlReady ? 2000 : 300)}`, apply: (x) => void (x.seats = Math.max(x.seats, rlReady ? 2000 : 300)) });
+  if (st.lux < L.targetLux) steps.push({ label: `Flutlicht auf ${L.targetLux} lx`, apply: (x) => void (x.lux = Math.max(x.lux, L.targetLux)) });
+  if (st.pressSeats < L.minPress + 2) steps.push({ label: "Presseplätze", apply: (x) => void (x.pressSeats = Math.max(x.pressSeats, L.minPress + 2)) });
+  // nur Presseplätze oder Sitzplätze allein lohnen kein Förderprojekt
+  return steps.some((x) => x.label.startsWith("Kapazität") || x.label.startsWith("Flutlicht")) ? steps : [];
+}
 
 const TEMPLATES: EventTemplate[] = [
   {
@@ -118,8 +139,13 @@ const TEMPLATES: EventTemplate[] = [
         title: "Ausschreitungen beim Derby",
         text: `Beim Spiel ${s.clubs[d.a].name} gegen ${s.clubs[d.b].name} kam es zu Pyrotechnik und Polizeieinsätzen. Die Innenministerkonferenz fordert Konsequenzen.`,
         clubId: d.a,
+        otherClubId: d.b,
         options: [
-          { id: "SEPARATE", label: "Derby künftig trennen (Empfehlung Polizei)", description: "Politik zufrieden, Fans empört." },
+          {
+            id: "SEPARATE",
+            label: "Derby künftig trennen (Empfehlung Polizei)",
+            description: `Sicherheitsauflage: Beide Vereine spielen in den nächsten zwei Einteilungen (${seasonLabel(s.season + 1)} und ${seasonLabel(s.season + 2)}) in verschiedenen Staffeln. Politik zufrieden, Fans empört.`,
+          },
           { id: "FINE", label: "Geldstrafen, Derby bleibt", description: "Vereine zahlen, Medien kritisch." },
         ],
       };
@@ -130,6 +156,11 @@ const TEMPLATES: EventTemplate[] = [
         adjust(s, "PRAESIDIUM", 4);
         adjust(s, "MEDIA", 2);
         if (e.clubId) adjust(s, e.clubId, -8);
+        if (e.otherClubId) adjust(s, e.otherClubId, -8);
+        if (e.clubId && e.otherClubId) {
+          (s.separations ??= []).push({ a: e.clubId, b: e.otherClubId, until: s.season + 2, reason: "Ausschreitungen beim Derby" });
+          return `Sicherheitsauflage: ${s.clubs[e.clubId].shortName} und ${s.clubs[e.otherClubId].shortName} spielen bis ${seasonLabel(s.season + 2)} in getrennten Staffeln.`;
+        }
         return "Sicherheitsauflage: Derby soll in getrennten Staffeln stattfinden.";
       }
       if (e.clubId) s.clubs[e.clubId].budget = Math.max(120_000, s.clubs[e.clubId].budget - 40_000);
@@ -141,15 +172,17 @@ const TEMPLATES: EventTemplate[] = [
     kind: "STADIUM",
     weight: () => 4,
     make: (s, rng) => {
-      const c = pickClub(s, rng, (id) => s.clubs[id].stadium.capacity < 5000 || s.clubs[id].stadium.lux < 400);
+      const c = pickClub(s, rng, (id) => !s.clubs[id].isReserve && stadiumPlan(s, id).length > 0);
       if (!c) return null;
+      const plan = stadiumPlan(s, c);
+      const st = s.clubs[c].stadium;
       return {
         title: "Stadionprojekt sucht Förderung",
-        text: `${s.clubs[c].name} plant den Ausbau des Stadions (Kapazität ${fmt(s.clubs[c].stadium.capacity)}, Flutlicht ${s.clubs[c].stadium.lux} lx) und bittet um einen Zuschuss.`,
+        text: `${s.clubs[c].name} plant den Ausbau des Stadions (heute ${fmt(st.capacity)} Plätze, Flutlicht ${st.lux} lx) und bittet um einen Zuschuss.`,
         clubId: c,
         options: [
-          { id: "FUND", label: "Zuschuss 250.000 €", description: "Stadion erfüllt danach alle Zulassungskriterien." },
-          { id: "LOAN", label: "Zinsloses Darlehen", description: "Teilausbau (Flutlicht), kein Geldverlust." },
+          { id: "FUND", label: "Zuschuss 250.000 €", description: `Ausbau: ${plan.map((x) => x.label).join(", ")}.` },
+          { id: "LOAN", label: "Zinsloses Darlehen", description: `Teilausbau: Flutlicht auf ${s.rules.licensing.targetLux} lx, kein Geldverlust.` },
           { id: "NO", label: "Ablehnen", description: "Verein und Regionalverband enttäuscht." },
         ],
       };
@@ -157,20 +190,27 @@ const TEMPLATES: EventTemplate[] = [
     apply: (s, e, o) => {
       const c = s.clubs[e.clubId!];
       const L = s.rules.licensing;
+      const before = { ...c.stadium };
+      const change = () =>
+        [
+          c.stadium.capacity !== before.capacity ? `Kapazität ${fmt(before.capacity)} → ${fmt(c.stadium.capacity)}` : "",
+          c.stadium.seats !== before.seats ? `Sitzplätze ${fmt(before.seats)} → ${fmt(c.stadium.seats)}` : "",
+          c.stadium.lux !== before.lux ? `Flutlicht ${before.lux} → ${c.stadium.lux} lx` : "",
+          c.stadium.pressSeats !== before.pressSeats ? `Presseplätze ${before.pressSeats} → ${c.stadium.pressSeats}` : "",
+        ]
+          .filter(Boolean)
+          .join(", ");
       if (o === "FUND") {
         s.finance.dfbReserve -= 250_000;
-        c.stadium.capacity = Math.max(c.stadium.capacity, L.minCapacity + 500);
-        c.stadium.seats = Math.max(c.stadium.seats, 300);
-        c.stadium.lux = Math.max(c.stadium.lux, L.targetLux);
-        c.stadium.pressSeats = Math.max(c.stadium.pressSeats, L.minPress + 2);
+        for (const step of stadiumPlan(s, c.id)) step.apply(c.stadium);
         adjust(s, c.id, 12);
         adjust(s, c.regionalverband, 3);
-        return `${c.name} baut aus.`;
+        return `${c.name} baut aus: ${change() || "keine Änderung nötig"}.`;
       }
       if (o === "LOAN") {
-        c.stadium.lux = Math.max(c.stadium.lux, L.minLux + 100);
+        c.stadium.lux = Math.max(c.stadium.lux, L.targetLux);
         adjust(s, c.id, 4);
-        return `${c.name} rüstet das Flutlicht auf.`;
+        return `${c.name} rüstet das Flutlicht auf: ${change() || "bereits auf Zielwert"}.`;
       }
       adjust(s, c.id, -6);
       adjust(s, c.regionalverband, -2);

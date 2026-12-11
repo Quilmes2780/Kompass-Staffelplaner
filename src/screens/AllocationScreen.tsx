@@ -5,6 +5,7 @@ import {
   decideHardship,
   loadVariant,
   metricsFor,
+  activeSeparations,
   moveClub,
   publishAllocation,
   reoptimize,
@@ -492,6 +493,11 @@ function RuleCheck({ g, working }: { g: GameState; working: Allocation }) {
         <li>{T.staffeln}</li>
         <li>{T.zweitvertretungen}</li>
         <li>{T.oberligaGebiete}</li>
+        {activeSeparations(g).map((x) => (
+          <li key={x.a + x.b}>
+            Sicherheitsauflage ({x.reason}): {g.clubs[x.a]?.name} und {g.clubs[x.b]?.name} spielen bis {seasonLabel(x.until)} in verschiedenen Staffeln.
+          </li>
+        ))}
         <li>{T.aufstieg}</li>
         <li>{T.abstieg}</li>
       </ul>

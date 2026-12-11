@@ -8,6 +8,7 @@ import { distanceMatrixFor } from "../engine/geo";
 import { checkLeagueInvariants, rlClubs } from "../engine/leagues";
 import { comparisonSeries } from "../engine/compare";
 import { estimateTravelFund } from "../engine/travelFund";
+import { stadiumPlan } from "../engine/events";
 import { createRng } from "../engine/rng";
 import { chronicle, eternalTable, groupChangeSeasons, seasonKpis, timelapseFrames } from "../engine/stats";
 import { computeTable, doubleRoundRobin } from "../engine/schedule";
@@ -501,5 +502,55 @@ describe("Aufstiegsverzicht", () => {
     const amb = Object.values(g.clubs).filter((c) => c.ambition !== undefined).map((c) => c.ambition!);
     expect(amb.length).toBeGreaterThan(100);
     expect(Math.max(...amb) - Math.min(...amb)).toBeGreaterThan(0.4);
+  });
+});
+
+describe("Drittliga-Aufstieg, Stadionförderung, Sicherheitsauflage", () => {
+  it("Meister scheitern nur noch selten und nicht immer dieselben an Zulassung oder Verzicht", () => {
+    let g = newGame({ seed: 2026 });
+    for (let i = 0; i < 15; i++) g = autoAdvance(g);
+    const fails: string[] = [];
+    for (const s of g.history.seasons)
+      for (const t of s.specialCases) {
+        const m = t.match(/^Staffel \S+: Meister (.*) (ohne Drittliga-Zulassung|verzichtet auf den Aufstieg|darf nicht aufsteigen)/);
+        if (m) fails.push(m[1]);
+      }
+    expect(fails.length).toBeLessThanOrEqual(10);
+    const per: Record<string, number> = {};
+    for (const f of fails) per[f] = (per[f] ?? 0) + 1;
+    expect(Math.max(0, ...Object.values(per))).toBeLessThanOrEqual(2);
+  });
+  it("ein geförderter Ausbau verbessert das Stadion auch bei regionalligatauglichen Vereinen", () => {
+    const g = newGame({ seed: 3 });
+    const id = rlClubs(g.leagues).find((x) => !g.clubs[x].isReserve)!;
+    g.clubs[id].stadium = { capacity: 3800, seats: 600, lux: 400, pressSeats: 5 };
+    const plan = stadiumPlan(g, id);
+    expect(plan.length).toBeGreaterThan(0);
+    for (const step of plan) step.apply(g.clubs[id].stadium);
+    expect(g.clubs[id].stadium.capacity).toBeGreaterThanOrEqual(g.rules.l3.licenseMinCapacity);
+    // vollständig ausgebaut: nichts mehr zu fördern
+    g.clubs[id].stadium = { capacity: 9000, seats: 3000, lux: 800, pressSeats: 20 };
+    expect(stadiumPlan(g, id)).toHaveLength(0);
+  });
+  it("eine Sicherheitsauflage trennt das Derby in der Einteilung und wird geprüft", () => {
+    const g = newGame({ seed: 3 });
+    const w = g.allocationDraft!.working;
+    const gOf: Record<string, string> = {};
+    for (const [k, l] of Object.entries(w.groups)) for (const id of l) gOf[id] = k;
+    const d = g.derbies.find((x) => gOf[x.a] && gOf[x.a] === gOf[x.b])!;
+    expect(d).toBeTruthy();
+    const s = structuredClone(g);
+    s.separations = [{ a: d.a, b: d.b, until: s.season, reason: "Test" }];
+    // die bisherige Einteilung verstößt jetzt gegen die Auflage
+    expect(metricsFor(s, w).violations.map((v) => v.rule)).toContain("Sicherheitsauflage");
+    beginAllocation(s);
+    const p = s.allocationDraft!.proposal;
+    const pOf: Record<string, string> = {};
+    for (const [k, l] of Object.entries(p.groups)) for (const id of l) pOf[id] = k;
+    expect(pOf[d.a]).not.toBe(pOf[d.b]);
+    expect(metricsFor(s, p).violations).toHaveLength(0);
+    // abgelaufene Auflage gilt nicht mehr
+    s.separations[0].until = s.season - 1;
+    expect(metricsFor(s, w).violations.map((v) => v.rule)).not.toContain("Sicherheitsauflage");
   });
 });

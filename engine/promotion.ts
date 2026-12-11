@@ -9,7 +9,7 @@ import { playPromotionRound, playTie } from "./ties";
 import type { ClubId, GameState, LeagueRef, Leagues, Level, Movement, PromotionRoundResult, TableRow, Tie } from "./types";
 import { GEBIETE } from "./types";
 import type { Entrant } from "../config/rules";
-import { renounces } from "./ambition";
+import { l3Verdict, renounces, type L3Verdict } from "./ambition";
 
 export interface PromotionOutcome {
   leagues: Leagues;
@@ -37,6 +37,8 @@ export function l3Eligible(state: GameState, id: ClubId, idx: Record<ClubId, Lea
   if (c.parentId) {
     const p = idx[c.parentId];
     if (p && levelRank(p.level) >= levelRank("L3")) return false;
+    // Zweitvertretungen spielen im Stadion des Profivereins, der Profiverein trägt den Etat
+    return true;
   }
   return c.stadium.capacity >= r.licenseMinCapacity && c.budget >= r.licenseMinBudget;
 }
@@ -97,17 +99,28 @@ export function resolvePromotion(state: GameState): PromotionOutcome {
   // --- Regionalliga → 3. Liga ---
   const groups = Object.keys(old.RL).sort();
   const groupCandidate: Record<string, ClubId | undefined> = {};
+  const l3Renounced: ClubId[] = [];
   for (const g of groups) {
     const t = tables[`RL-${g}`];
     let cand: ClubId | undefined;
+    let first: L3Verdict | undefined;
     for (let i = 0; i < Math.min(r.specialCases.noLicenseChampionMaxRank, t.length); i++) {
-      if (l3Eligible(state, t[i].clubId, idxAfterPro)) {
-        cand = t[i].clubId;
-        break;
+      const id = t[i].clubId;
+      const pl = state.clubs[id].parentId ? idxAfterPro[state.clubs[id].parentId!]?.level : undefined;
+      const v = l3Verdict(state, id, pl);
+      if (i === 0) first = v;
+      if (!v.ok) {
+        if (v.reason === "RENOUNCE") l3Renounced.push(id);
+        continue;
       }
+      if (v.note) specialCases.push(v.note);
+      cand = id;
+      break;
     }
-    if (cand && cand !== t[0].clubId)
-      specialCases.push(`Staffel ${g}: Meister ${state.clubs[t[0].clubId].name} ohne Drittliga-Zulassung – ${state.clubs[cand].name} rückt nach.`);
+    if (cand && cand !== t[0].clubId && first && !first.ok) {
+      const why = first.reason === "RENOUNCE" ? "verzichtet auf den Aufstieg" : first.reason === "BLOCKED" ? "darf nicht aufsteigen (Profiverein in der 3. Liga)" : "ohne Drittliga-Zulassung";
+      specialCases.push(`Staffel ${g}: Meister ${state.clubs[t[0].clubId].name} ${why} – ${state.clubs[cand].name} rückt nach.`);
+    }
     if (!cand) specialCases.push(`Staffel ${g}: kein zugelassener Aufstiegskandidat – Platz bleibt frei.`);
     groupCandidate[g] = cand;
   }
@@ -283,7 +296,7 @@ export function resolvePromotion(state: GameState): PromotionOutcome {
     playoffs,
     promotionRounds,
     specialCases,
-    renounced: [...renounced],
+    renounced: [...renounced, ...l3Renounced],
     enlargedOberligen,
     rankOf,
   };

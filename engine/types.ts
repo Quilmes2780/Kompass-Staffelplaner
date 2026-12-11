@@ -249,6 +249,8 @@ export interface GameEvent {
   options: EventOption[];
   /** ereignisspezifischer Zahlenwert (z. B. Sponsorsumme) */
   data?: number;
+  /** zweiter beteiligter Verein (z. B. Derbygegner) */
+  otherClubId?: ClubId;
   chosen?: string;
   outcome?: string;
 }
@@ -402,6 +404,8 @@ export interface GameState {
   news: NewsItem[];
   courtCases: CourtCase[];
   precedents: Precedent[];
+  /** Sicherheitsauflagen: Diese Vereine müssen bis einschließlich Saison `until` in verschiedenen Staffeln spielen */
+  separations?: { a: ClubId; b: ClubId; until: number; reason: string }[];
   history: { clubSeasons: ClubSeasonRecord[]; seasons: SeasonSummary[]; evaluations: EvaluationReport[] };
   /** Laufende Saisonwerte pro Verein (wird bei Saisonende in die Historie geschrieben) */
   seasonStats: Record<ClubId, { travelKm: number; awayGames: number; attendanceSum: number; homeGames: number; derbies: number; income: { guarantee: number; distribution: number; other: number; travel?: number } }>;
