@@ -43,6 +43,8 @@ export interface RulesConfig {
      * Staffel, damit sie über die Jahre nicht „wandert“ und ihre Bezeichnung zur Lage passt
      */
     groupAnchors?: Record<string, string[]>;
+    /** Vereine eines Oberliga-Gebiets verteilen sich auf höchstens so viele Staffeln (0/fehlend = keine Grenze) */
+    maxGroupsPerOberliga?: number;
     groupSize: number;
     relegatedPerGroup: number;
     /** Aufsteiger in die 3. Liga; bei mehr Staffeln als Plätzen spielen überzählige Meister eine Relegation */
@@ -85,6 +87,8 @@ export interface RulesConfig {
       groupChange: number;
       /** je Verein einer Ankerregion, der nicht in seiner Ankerstaffel spielt */
       anchorMiss?: number;
+      /** je Verein in einer Staffel jenseits der erlaubten Staffelzahl seines Oberliga-Gebiets */
+      oberligaSpread?: number;
       strengthImbalance: number;
     };
     localSearchPasses: number;
@@ -149,14 +153,27 @@ const DEFAULT_ANCHORS: Record<string, string[]> = {
 // (Bayern + Baden-Württemberg), weichen die am günstigsten gelegenen in die Nachbarstaffel aus
 const DEFAULT_ANCHOR_MISS = 10_000;
 
-/** Ältere Spielstände ohne Ankerregionen nachrüsten, sofern sie die vier Regionalstaffeln nutzen */
+// Einigung vom 10.12.2026: Vereine eines Oberliga-Gebiets höchstens zwei Staffeln zuordnen. Die Strafe
+// liegt über der Ankerstrafe, damit auch Überzählige einer Ankerregion nur in eine Nachbarstaffel ausweichen
+const DEFAULT_MAX_GROUPS_PER_OL = 2;
+const DEFAULT_OL_SPREAD = 20_000;
+
+/** Ältere Spielstände nachrüsten: Ankerregionen (bei den vier Regionalstaffeln), Oberliga-Grenze (Kompassmodell) */
 export function upgradeRules(r: RulesConfig): RulesConfig {
-  if (r.rl.groupAnchors || !Object.keys(DEFAULT_ANCHORS).every((g) => r.rl.groupIds.includes(g))) return r;
-  return {
-    ...r,
-    rl: { ...r.rl, groupAnchors: DEFAULT_ANCHORS },
-    allocation: { ...r.allocation, weights: { ...r.allocation.weights, anchorMiss: r.allocation.weights.anchorMiss ?? DEFAULT_ANCHOR_MISS } },
-  };
+  let out = r;
+  if (!r.rl.groupAnchors && Object.keys(DEFAULT_ANCHORS).every((g) => r.rl.groupIds.includes(g)))
+    out = {
+      ...out,
+      rl: { ...out.rl, groupAnchors: DEFAULT_ANCHORS },
+      allocation: { ...out.allocation, weights: { ...out.allocation.weights, anchorMiss: out.allocation.weights.anchorMiss ?? DEFAULT_ANCHOR_MISS } },
+    };
+  if (r.id === "KOMPASS" && r.rl.maxGroupsPerOberliga === undefined)
+    out = {
+      ...out,
+      rl: { ...out.rl, maxGroupsPerOberliga: DEFAULT_MAX_GROUPS_PER_OL },
+      allocation: { ...out.allocation, weights: { ...out.allocation.weights, oberligaSpread: out.allocation.weights.oberligaSpread ?? DEFAULT_OL_SPREAD } },
+    };
+  return out;
 }
 
 /** Kompassmodell laut DFB-Antrag vom 30.10.2026 */
@@ -170,6 +187,7 @@ export const KOMPASS_RULES: RulesConfig = {
     groupIds: ["Nord", "Ost", "Süd", "West"],
     groupBearings: [350, 75, 170, 260],
     groupAnchors: DEFAULT_ANCHORS,
+    maxGroupsPerOberliga: DEFAULT_MAX_GROUPS_PER_OL,
     groupSize: 20,
     relegatedPerGroup: 4,
     promotedToL3: 4,
@@ -232,6 +250,7 @@ export const KOMPASS_RULES: RulesConfig = {
       groupChange: 100,
       // hält die Staffeln an ihrem Ort (Hamburg im Norden, Köln im Westen …)
       anchorMiss: DEFAULT_ANCHOR_MISS,
+      oberligaSpread: DEFAULT_OL_SPREAD,
       strengthImbalance: 0,
     },
     localSearchPasses: 40,

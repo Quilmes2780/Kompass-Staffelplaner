@@ -135,6 +135,27 @@ describe("Staffeleinteilung (Optimierer)", () => {
     const a = allocate(s);
     for (const list of Object.values(a.groups)) expect(list.filter((id) => s.clubs[id].isReserve).length).toBeLessThanOrEqual(7);
   });
+  it("verteilt die Vereine eines Oberliga-Gebiets auf höchstens zwei Staffeln", () => {
+    const spread = (a: Allocation) => {
+      const by: Record<string, Set<string>> = {};
+      for (const [g, list] of Object.entries(a.groups)) for (const id of list) (by[s.clubs[id].oberligaId] ??= new Set()).add(g);
+      return Math.max(...Object.values(by).map((x) => x.size));
+    };
+    expect(s.rules.rl.maxGroupsPerOberliga).toBe(2);
+    expect(spread(allocate(s))).toBeLessThanOrEqual(2);
+    // eine Einteilung mit einem Gebiet auf drei Staffeln meldet den Verstoß
+    const a = structuredClone(allocate(s));
+    const ol = s.clubs[a.groups.Nord[0]].oberligaId;
+    const target = ["Süd", "West", "Ost"].find((g) => !a.groups[g].some((id) => s.clubs[id].oberligaId === ol))!;
+    const other = a.groups[target].find((id) => s.clubs[id].oberligaId !== ol)!;
+    const moved = a.groups.Nord.find((id) => s.clubs[id].oberligaId === ol)!;
+    a.groups.Nord = a.groups.Nord.filter((id) => id !== moved).concat(other);
+    a.groups[target] = a.groups[target].filter((id) => id !== other).concat(moved);
+    if (spread(a) > 2) {
+      const v = computeMetrics({ allocation: a, expectedClubs: clubs, clubs: s.clubs, derbies: s.derbies, dm, rules: s.rules }).violations;
+      expect(v.map((x) => x.rule)).toContain("Oberliga-Gebiete");
+    }
+  });
   it("eine ungültige Einteilung lässt sich nicht veröffentlichen und nennt die Regel", () => {
     let g = newGame({ seed: 3 });
     const w = g.allocationDraft!.working;
@@ -352,6 +373,12 @@ describe("Oberligen-Simulation und Statistiken", () => {
 });
 
 describe("Headless-Langlauf", () => {
+  it("bleibt nicht an der Zweitvertretungs-Grenze hängen (Ankerstaffel Süd mit vielen Zweitvertretungen)", () => {
+    // Seed 7 lief früher in 2037 fest: Die Ankerstrafe überwog die Zweitvertretungs-Grenze
+    let s = newGame({ seed: 7 });
+    for (let i = 0; i < 20 && s.phase !== "GAME_OVER"; i++) s = autoAdvance(s);
+    expect(s.history.seasons.length).toBe(20);
+  }, 60_000);
   it("30 Saisons ohne Fehler, plausible Tor- und Punkteverteilungen, lückenlose Historie", () => {
     let s = newGame({ seed: 2026 });
     const goals: number[] = [];
@@ -366,6 +393,10 @@ describe("Headless-Langlauf", () => {
         const own = Object.values(groups).flat().filter((id) => ols.includes(s.clubs[id].oberligaId));
         anchorMisses += Math.min(own.length, groups[g].length) - own.filter((id) => groups[g].includes(id)).length;
       }
+      // kein Oberliga-Gebiet auf mehr als zwei Staffeln
+      const olGroups: Record<string, Set<string>> = {};
+      for (const [g, list] of Object.entries(groups)) for (const id of list) (olGroups[s.clubs[id].oberligaId] ??= new Set()).add(g);
+      for (const set of Object.values(olGroups)) expect(set.size).toBeLessThanOrEqual(2);
       const sum = s.history.seasons[s.history.seasons.length - 1];
       goals.push(sum.goalsPerGame);
       home.push(sum.homeWinRate);
@@ -383,8 +414,8 @@ describe("Headless-Langlauf", () => {
     expect(avg(goals)).toBeLessThan(3.2);
     expect(avg(home)).toBeGreaterThan(0.41);
     expect(avg(home)).toBeLessThan(0.49);
-    // vereinzelt durch gewährte Härtefälle (feste Staffelwünsche)
-    expect(anchorMisses).toBeLessThanOrEqual(3);
+    // vereinzelt durch gewährte Härtefälle und die Oberliga-Gebietsregel (z. B. Oberfranken nach Ost)
+    expect(anchorMisses).toBeLessThanOrEqual(12);
     // Lückenlose Historie: jeder Verein hat ab seiner ersten Saison einen Eintrag pro Saison
     const seasons = s.history.seasons.map((x) => x.season);
     const bySeason = new Map<string, Set<number>>();

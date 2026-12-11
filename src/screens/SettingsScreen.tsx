@@ -29,6 +29,7 @@ function NewGameCard() {
   const [roadFactor, setRoadFactor] = useState(KOMPASS_RULES.allocation.roadFactor);
   const [derbyW, setDerbyW] = useState(KOMPASS_RULES.allocation.weights.derbySplitPerWeight);
   const [maxRes, setMaxRes] = useState(KOMPASS_RULES.rl.maxReservesPerGroup);
+  const [maxOl, setMaxOl] = useState(KOMPASS_RULES.rl.maxGroupsPerOberliga ?? 2);
   const [mode, setMode] = useState<"CLUSTER" | "COMPASS">("CLUSTER");
   const [compass, setCompass] = useState<"N" | "O" | "S" | "W">("N");
   const [difficulty, setDifficulty] = useState<Settings["difficulty"]>("NORMAL");
@@ -40,6 +41,7 @@ function NewGameCard() {
     rules.allocation.roadFactor = roadFactor;
     rules.allocation.weights.derbySplitPerWeight = derbyW;
     rules.rl.maxReservesPerGroup = maxRes;
+    rules.rl.maxGroupsPerOberliga = maxOl;
     rules.allocation.mode = mode;
     rules.allocation.compassStart = compass;
     start({ seed, world, rules, settings: { difficulty } });
@@ -93,6 +95,12 @@ function NewGameCard() {
         <label className="field">
           <span>Zweitvertretungs-Grenze je Staffel</span>
           <input type="number" min="1" max="20" value={maxRes} onChange={(e) => setMaxRes(Number(e.target.value))} />
+        </label>
+        <label className="field">
+          <span>
+            Staffeln je Oberliga-Gebiet höchstens <Tip text="Einigung vom 10.12.2026: Vereine aus einem Oberliga-Gebiet werden höchstens zwei Staffeln zugeordnet. 0 = keine Grenze." />
+          </span>
+          <input type="number" min="0" max="5" value={maxOl} onChange={(e) => setMaxOl(Number(e.target.value))} />
         </label>
         <label className="field">
           <span>Vorschlagsmodus</span>
@@ -179,6 +187,12 @@ function CurrentSettings({ g }: { g: GameState }) {
         <label className="field">
           <span>Zweitvertretungs-Grenze je Staffel</span>
           <input type="number" min="1" max="20" value={g.rules.rl.maxReservesPerGroup} onChange={(e) => setRules((r) => (r.rl.maxReservesPerGroup = Number(e.target.value)))} />
+        </label>
+        <label className="field">
+          <span>
+            Staffeln je Oberliga-Gebiet höchstens <Tip text="Einigung vom 10.12.2026: Vereine aus einem Oberliga-Gebiet werden höchstens zwei Staffeln zugeordnet. 0 = keine Grenze. Wirkt ab der nächsten Einteilung." />
+          </span>
+          <input type="number" min="0" max="5" value={g.rules.rl.maxGroupsPerOberliga ?? 0} onChange={(e) => setRules((r) => (r.rl.maxGroupsPerOberliga = Number(e.target.value)))} />
         </label>
         <label className="field">
           <span>Vorschlagsmodus</span>

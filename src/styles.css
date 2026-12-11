@@ -37,7 +37,8 @@ h4 { font-size: 13px; color: var(--muted); text-transform: uppercase; letter-spa
 a { color: var(--accent); cursor: pointer; text-decoration: none; }
 a:hover { text-decoration: underline; }
 
-.app { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); min-height: 100vh; }
+/* clip: ausgeblendete Hinweise am rechten Rand sollen keinen waagerechten Scrollbalken erzeugen */
+.app { display: grid; grid-template-rows: auto 1fr; grid-template-columns: minmax(0, 1fr); min-height: 100vh; overflow-x: clip; }
 .topbar { background: var(--nav); color: var(--nav-text); display: flex; align-items: center; gap: 18px; padding: 0 16px; height: 52px; position: sticky; top: 0; z-index: 20; }
 .brand { font-weight: 700; letter-spacing: 0.08em; color: #fff; display: flex; align-items: center; gap: 8px; white-space: nowrap; }
 .brand small { font-weight: 400; letter-spacing: 0; color: var(--nav-text); opacity: 0.8; }

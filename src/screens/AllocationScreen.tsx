@@ -473,6 +473,7 @@ function RuleCheck({ g, working }: { g: GameState; working: Allocation }) {
       <ul className="small">
         <li>{T.staffeln}</li>
         <li>{T.zweitvertretungen}</li>
+        <li>{T.oberligaGebiete}</li>
         <li>{T.aufstieg}</li>
         <li>{T.abstieg}</li>
       </ul>

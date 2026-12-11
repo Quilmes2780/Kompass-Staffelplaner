@@ -5,7 +5,10 @@ import { fmt } from "./format";
 export function tips(r: RulesConfig): Record<string, string> {
   const L = r.licensing;
   return {
-    staffeln: `${r.rl.groupIds.length} Staffeln à ${r.rl.groupSize} Teams, Doppelrunde mit ${(r.rl.groupSize - 1) * 2} Spieltagen. Die Einteilung erfolgt jedes Jahr neu – vorrangig nach kürzesten Reisewegen, Verbandsgrenzen sind kein Kriterium.`,
+    staffeln: `${r.rl.groupIds.length} Staffeln à ${r.rl.groupSize} Teams, Doppelrunde mit ${(r.rl.groupSize - 1) * 2} Spieltagen. Die Einteilung erfolgt jedes Jahr neu – vorrangig nach kürzesten Reisewegen${r.rl.maxGroupsPerOberliga ? ", Oberliga-Gebiete werden dabei höchstens auf " + r.rl.maxGroupsPerOberliga + " Staffeln verteilt" : ", Verbandsgrenzen sind kein Kriterium"}.`,
+    oberligaGebiete: r.rl.maxGroupsPerOberliga
+      ? `Vereine aus einem Oberliga-Gebiet werden höchstens ${r.rl.maxGroupsPerOberliga} Staffeln zugeordnet (Einigung vom 10.12.2026). Eine Einteilung, die ein Gebiet auf mehr Staffeln verteilt, ist nicht veröffentlichungsfähig.`
+      : "Keine Grenze für die Verteilung eines Oberliga-Gebiets auf die Staffeln.",
     aufstieg: `Alle ${r.rl.promotedToL3} Staffelmeister steigen direkt in die 3. Liga auf, aus der 3. Liga steigen ${r.l3.relegated} Teams ab. Ein Meister ohne Drittliga-Zulassung wird durch den bestplatzierten zugelassenen Verein seiner Staffel bis Platz ${r.specialCases.noLicenseChampionMaxRank} ersetzt.`,
     abstieg: `Pro Staffel steigen ${r.rl.relegatedPerGroup} Teams in ihre Heim-Oberliga ab (${r.rl.relegatedPerGroup * r.rl.groupIds.length} insgesamt).`,
     kontingente: "16 Aufsteiger aus der 5. Ebene nach Gebiet der bisherigen Regionalligen: West 4, Südwest 4, Nord 3, Bayern 2,5, Nordost 2,5. Der halbe Platz wird jährlich in einer Relegation zwischen dem besten bayerischen und dem besten nordostdeutschen Oberliga-Zweiten ausgespielt.",

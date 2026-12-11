@@ -13,6 +13,8 @@ export interface MetricsInput {
   dm: DistanceMatrix;
   rules: RulesConfig;
   previous?: Allocation;
+  /** Oberliga-ID → Name, für lesbare Regelmeldungen */
+  oberligaNames?: Record<string, string>;
 }
 
 /** CO₂ je Bus-km (Reisebus, kg) */
@@ -53,6 +55,27 @@ export function validateAllocation(inp: Omit<MetricsInput, "dm" | "derbies">): R
         message: `Staffel ${g} hat ${res.length} Zweitvertretungen (Sonderregel: höchstens ${rules.rl.maxReservesPerGroup}).`,
         clubs: res,
       });
+  }
+  const maxOl = rules.rl.maxGroupsPerOberliga ?? 0;
+  if (maxOl > 0) {
+    // Oberliga-Gebiet → Staffel → Vereine
+    const byOl: Record<string, Record<string, ClubId[]>> = {};
+    for (const [g, list] of Object.entries(allocation.groups))
+      for (const id of list) {
+        const ol = clubs[id]?.oberligaId;
+        if (ol) ((byOl[ol] ??= {})[g] ??= []).push(id);
+      }
+    for (const [ol, groups] of Object.entries(byOl)) {
+      const gs = Object.entries(groups).sort((a, b) => b[1].length - a[1].length);
+      if (gs.length <= maxOl) continue;
+      const name = inp.oberligaNames?.[ol] ?? ol;
+      const list = gs.map(([g, ids]) => `${g} (${ids.length})`).join(", ");
+      v.push({
+        rule: "Oberliga-Gebiete",
+        message: `Vereine aus dem Gebiet ${name} verteilen sich auf ${gs.length} Staffeln: ${list}. Erlaubt sind höchstens ${maxOl}.`,
+        clubs: gs.slice(maxOl).flatMap(([, ids]) => ids),
+      });
+    }
   }
   return v;
 }

@@ -162,6 +162,7 @@ export function metricsFor(state: GameState, allocation: Allocation): Allocation
     dm: distanceMatrixFor(state.clubs, state.rules.allocation.roadFactor),
     rules: state.rules,
     previous: state.allocation,
+    oberligaNames: Object.fromEntries(state.oberligen.map((o) => [o.id, o.name])),
   });
 }
 

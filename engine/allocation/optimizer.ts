@@ -35,10 +35,14 @@ interface Ctx {
   prevGroup: Int32Array; // −1 = kein Vorjahr
   fixed: Int32Array; // −1 = frei
   anchor: Int32Array; // Ankerstaffel der Heim-Oberliga, −1 = keine
+  ol: Int32Array; // Index der Heim-Oberliga
+  nOl: number;
+  maxOl: number; // höchstens so viele Staffeln je Oberliga-Gebiet, 0 = keine Grenze
   maxReserves: number;
   wReserve: number;
   wChange: number;
   wAnchor: number;
+  wOl: number;
   wBalance: number;
 }
 
@@ -82,6 +86,8 @@ function buildCtx(inp: OptimizeInput): Ctx {
   const anchorOf = anchorGroups(r);
   const anchor = new Int32Array(n).fill(-1);
   ids.forEach((id, i) => (anchor[i] = anchorOf[inp.clubData[id].oberligaId] ?? -1));
+  const olIds = [...new Set(ids.map((id) => inp.clubData[id].oberligaId))].sort();
+  const ol = new Int32Array(ids.map((id) => olIds.indexOf(inp.clubData[id].oberligaId)));
   return {
     n,
     G,
@@ -94,10 +100,17 @@ function buildCtx(inp: OptimizeInput): Ctx {
     prevGroup,
     fixed,
     anchor,
+    ol,
+    nOl: olIds.length,
+    maxOl: r.rl.maxGroupsPerOberliga ?? 0,
     maxReserves: r.rl.maxReservesPerGroup,
-    wReserve: r.allocation.weights.reserveOverLimit,
+    // feste Regel: muss jede weiche Vorgabe (Anker, Oberliga-Gebiete) überwiegen, auch in älteren Spielständen
+    // mit niedrigerem Gewicht – sonst ballen sich die Zweitvertretungen in der Ankerstaffel Süd
+    wReserve: Math.max(r.allocation.weights.reserveOverLimit, 10 * Math.max(r.allocation.weights.anchorMiss ?? 0, r.allocation.weights.oberligaSpread ?? 20_000)),
     wChange: r.allocation.weights.groupChange,
     wAnchor: r.allocation.weights.anchorMiss ?? 0,
+    // Standard auch ohne Gewicht im Regelwerk, sonst wäre eine nachträglich eingestellte Grenze wirkungslos
+    wOl: r.allocation.weights.oberligaSpread ?? 20_000,
     wBalance: r.allocation.weights.strengthImbalance,
   };
 }
@@ -174,12 +187,25 @@ function groupPenalties(c: Ctx, assign: Int32Array): number {
   let p = 0;
   for (let g = 0; g < c.G; g++) p += Math.max(0, res[g] - c.maxReserves) * c.wReserve;
   p += changes * c.wChange + misses * c.wAnchor;
+  if (c.maxOl > 0 && c.wOl > 0) p += olExcess(c, assign) * c.wOl;
   if (c.wBalance > 0) {
     const means = str.map((s, g) => s / Math.max(1, cnt[g]));
     const m = means.reduce((a, b) => a + b, 0) / c.G;
     p += c.wBalance * Math.sqrt(means.reduce((a, x) => a + (x - m) ** 2, 0) / c.G);
   }
   return p;
+}
+
+/** Vereine außerhalb der erlaubten Staffeln ihres Oberliga-Gebiets (die meistbesetzten zählen als erlaubt) */
+function olExcess(c: Ctx, assign: Int32Array): number {
+  const cnt = new Int32Array(c.nOl * c.G);
+  for (let i = 0; i < c.n; i++) cnt[c.ol[i] * c.G + assign[i]]++;
+  let excess = 0;
+  for (let o = 0; o < c.nOl; o++) {
+    const row = Array.from(cnt.subarray(o * c.G, (o + 1) * c.G)).sort((a, b) => b - a);
+    for (let k = c.maxOl; k < c.G; k++) excess += row[k];
+  }
+  return excess;
 }
 
 /** Kapazitätsbeschränkte Startlösung: k-Means-artige Zentren (k-means++), gierige Zuordnung nach Regret */
@@ -317,7 +343,7 @@ function localSearch(c: Ctx, assign: Int32Array, passes: number): number {
   let cost = totalCost(c, assign);
   const resCnt = new Array(c.G).fill(0);
   for (let i = 0; i < n; i++) resCnt[assign[i]] += c.reserve[i];
-  const needGroupPen = c.wChange > 0 || c.wBalance > 0 || c.wAnchor > 0;
+  const needGroupPen = c.wChange > 0 || c.wBalance > 0 || c.wAnchor > 0 || (c.maxOl > 0 && c.wOl > 0);
   for (let pass = 0; pass < passes; pass++) {
     let improved = false;
     for (let i = 0; i < n; i++) {
